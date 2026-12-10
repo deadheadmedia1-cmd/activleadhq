@@ -1,0 +1,2 @@
+# Active context
+Checkpoint: handoff documents + standalone browser prototype and screenshots created in this chat. Existing application repository, branch, grant and production topology not inspected. Candidate not established. Read `../prototype/VERIFICATION.md` for local reference checks; no production evidence. Next: review v2.0 scope, inspect actual repo read-only, reconcile requirements/ADRs, obtain Phase A bounded implementation grant and then execute first incomplete slice. Do not claim production implementation or deploy.

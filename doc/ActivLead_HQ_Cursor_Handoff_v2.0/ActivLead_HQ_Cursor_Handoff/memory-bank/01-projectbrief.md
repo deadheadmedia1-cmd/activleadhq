@@ -1,0 +1,2 @@
+# Proposed founder brief — 2026-12-09
+Lean MVP, ActivLead HQ, owner-operated service businesses; outcome: timely response and visible next action. Scope and measurement in Vision/PRD/MVP. User requested Operational Minimalism, onboarding, configurable palette and Cursor package. Formal v2.0 adoption and bounded implementation grant not yet recorded. Pricing/AI/provider/retention/hosting/pilot targets pending validation/approval. No external actions authorized.

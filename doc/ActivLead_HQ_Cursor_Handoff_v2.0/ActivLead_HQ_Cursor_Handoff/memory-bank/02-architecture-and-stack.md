@@ -1,0 +1,2 @@
+# Proposed architecture decisions
+ADR-001 preserve supported repo stack; otherwise Next.js/TypeScript/Tailwind/shadcn + PostgreSQL/Prisma modular monolith; actual repo uninspected. ADR-002 advisory-only AI, local templates in demo, provider approval pending. ADR-003 tenant-scoped RLS and server authorization, no private offline cache. ADR-004 semantic user palette preferences, expanded rail default with compact option. Owners: TechnicalArchitecture, DatabaseSchema, DesignSystem. All proposed; reconcile against actual approved baseline.

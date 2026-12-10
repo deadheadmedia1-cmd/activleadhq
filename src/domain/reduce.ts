@@ -180,7 +180,7 @@ export function applyDemo(state: DemoState, action: DemoAction, meta: Meta): App
     case "save-form":
       return ok({ ...state, formConfigured: action.configured }, action.configured ? "Form marked configured." : "Form marked not configured.");
     case "set-palette":
-      if (!PALETTES.includes(action.palette)) return fail(state, "Choose one of the three palettes.");
+      if (!PALETTES.includes(action.palette)) return fail(state, "Choose a saved palette.");
       return ok({ ...state, palette: action.palette }, "Appearance saved.");
     case "set-rail":
       return ok({ ...state, railCompact: action.compact }, action.compact ? "Navigation collapsed." : "Navigation expanded.");

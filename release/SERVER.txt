@@ -1,0 +1,46 @@
+ActivLead HQ source package
+The application directory is src/app. Next.js reads that path. There is no top-level app or pages directory.
+
+Upload activleadhq-source.zip to the server, then unpack it into the existing site directory.
+The directory is /var/www/activleadhq. Nginx for activleadhq.com already proxies to 127.0.0.1:3009.
+Unzip overwrites application files in that directory. It does not replace /etc/activleadhq.env.
+
+cd /var/www/activleadhq
+unzip -o /tmp/activleadhq-source.zip -d /var/www/activleadhq
+test -f src/app/page.tsx && echo "source present"
+npm ci
+npm run build
+
+Keep the existing /etc/activleadhq.env. Create it only when the file is missing. Do not paste that file into chat.
+
+if [ ! -f /etc/activleadhq.env ]; then
+  APP_PW=$(openssl rand -hex 24)
+  AUTH=$(openssl rand -hex 32)
+  sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='activlead'" | grep -q 1 || sudo -u postgres createdb activlead
+  cat > /etc/activleadhq.env <<EOF
+DATABASE_URL=postgresql://activlead_app:${APP_PW}@127.0.0.1:5432/activlead
+DATABASE_ADMIN_URL=postgresql://postgres@/activlead?host=/var/run/postgresql
+APP_DB_PASSWORD=${APP_PW}
+APP_ORIGIN=https://activleadhq.com
+AUTH_SECRET=${AUTH}
+HOSTNAME=127.0.0.1
+PORT=3009
+EOF
+  chmod 600 /etc/activleadhq.env
+  unset APP_PW AUTH
+fi
+
+set -a
+. /etc/activleadhq.env
+set +a
+sudo --preserve-env=DATABASE_ADMIN_URL,APP_DB_PASSWORD -u postgres node scripts/server-migrate.mjs
+
+pm2 delete activleadhq
+pm2 start npm --name activleadhq -- start
+pm2 save
+sleep 2
+curl -I http://127.0.0.1:3009
+curl -I https://activleadhq.com
+
+http://127.0.0.1:3009 is the private check on the server.
+https://activleadhq.com is the live site. Do not add :3009 to the public address.

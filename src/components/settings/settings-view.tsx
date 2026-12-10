@@ -42,7 +42,7 @@ export function SettingsView() {
       {mode === "remote" && owner ? <TeamInvite /> : null}
       <section className="panel">
         <h2>Appearance</h2>
-        <p className="muted">{mode === "remote" ? "Save to keep this palette for your account. Reset returns to Cobalt." : "Preview a color palette. Save to keep it in this browser. Reset returns to Cobalt."}</p>
+        <p className="muted">{mode === "remote" ? "Cobalt stays the default. Save to keep another palette for this account. Reset returns to Cobalt." : "Cobalt stays the default. Preview a palette, then save it in this browser. Reset returns to Cobalt."}</p>
         <div className="swatches" role="group" aria-label="Color palettes">
           {(Object.keys(PALETTE_TOKENS) as PaletteId[]).map((id) => (
             <button key={id} type="button" className="swatch" aria-pressed={selected === id} onClick={() => setPreview(id)}>
@@ -55,6 +55,10 @@ export function SettingsView() {
           <button type="button" className="btn btn-primary" onClick={() => { void apply({ type: "set-palette", palette: selected }); setPreview(null); }}>Save appearance</button>
           <button type="button" className="btn" onClick={() => { void apply({ type: "set-palette", palette: "cobalt" }); setPreview(null); }}>Reset palette</button>
         </div>
+      </section>
+      <section className="panel">
+        <h2>Install the app</h2>
+        <p className="muted">Use the browser install option on a supported phone or computer. The site still works in the browser if you skip install. This release does not save changes while you are offline. Reconnect before you record a contact.</p>
       </section>
       {mode === "remote" ? <AccountControls owner={owner} founder={viewer?.founder === true} businessName={state.businessName} /> : (
         <section className="panel">
@@ -150,7 +154,7 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
     <>
       <section className="panel">
         <h2>AI drafts</h2>
-        <p>Drafts use a reviewed template on this computer. No external model is named, so a provider key is not sent anywhere. Nothing is sent to the customer. The default tone is Professional and the default length is Concise.</p>
+        <p>Drafts use a reviewed template. No external model is named, so a provider key is not sent anywhere. Nothing is sent to the customer. The default tone is Professional and the default length is Concise.</p>
         {founder ? <p><a href="/founder">Open founder overview</a></p> : null}
         <label className="row"><input type="checkbox" checked={optIn} disabled={!owner} onChange={(event) => setOptIn(event.target.checked)} /> Allow template drafts for this business</label>
         <div className="row">
@@ -174,7 +178,7 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
       </section>
       <section className="panel">
         <h2>Billing</h2>
-        <p>Plan record: {plan}. {configured ? "Stripe is configured. A return from checkout does not change this record." : "Stripe is not configured on this computer. This screen cannot grant access."}</p>
+        <p>Plan record: {plan}. {configured ? "Stripe is configured. A return from checkout does not change this record." : "Stripe is not configured. This screen cannot grant access."}</p>
         <div className="row">
           <button type="button" className="btn" disabled={!owner} onClick={() => { void checkout(); }}>Continue to checkout</button>
           {hasCustomer ? <button type="button" className="btn" disabled={!owner} onClick={() => { void portal(); }}>Open billing portal</button> : null}
@@ -185,7 +189,7 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
       {owner ? (
         <section className="panel">
           <h2>Delete this business</h2>
-          <p>This removes the local account and its inquiries. Type {businessName} to confirm.</p>
+          <p>This removes the business and its inquiries. Type {businessName} to confirm.</p>
           <div className="field">
             <label htmlFor="delete-name">Business name</label>
             <input id="delete-name" value={confirmName} onChange={(event) => setConfirmName(event.target.value)} />
@@ -226,7 +230,7 @@ function TeamInvite() {
   return (
     <section className="panel">
       <h2>Team</h2>
-      <p>This local account includes two people. No email is sent. The invitation link appears here for you to open on this computer.</p>
+      <p>A business can include two people. No email is sent. The invitation link appears here because email delivery is not connected.</p>
       {error ? <p className="alert" role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {joinPath ? <p>Invitation link: <a href={joinPath}>{joinPath}</a></p> : null}

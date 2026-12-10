@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   }
   return jsonResult(200, {
     ok: true,
-    message: "No mail service is connected. Open the verification link on this computer.",
+    message: "Email delivery is not connected. Open the verification link below to finish creating the business.",
     verificationPath: result.verificationPath,
   });
 }

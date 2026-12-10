@@ -1,5 +1,14 @@
 # Active context
-**Checkpoint:** 2026-12-09 Phase C local monetization and pilot records are in this workspace. No production candidate.
+**Checkpoint:** 2026-12-10 production source zip is ready to unzip at `/var/www/activleadhq`. The live site is already up. This package replaces the public demo entry with account sign-in and signup.
+
+## UI handoff
+- Grant: founder, this session, by “Confirmed. Implement.”
+- Scope: public landing page and the authenticated visual shell. Auth, database, tenancy, and existing workflows stay.
+- Violet is an optional palette. Cobalt remains the default for new and existing accounts.
+- Shipped dashboard figures stay New inquiries, Needs attention, First response, and Won opportunities. Qualified leads and active pipeline value are not in the schema.
+- Pipeline, Lead Sources, and Lead Tools are not routes. Mobile navigation maps Today, Leads, Tasks, and More onto the existing pages.
+- App dark mode is not stored as a preference, so it is deferred.
+- Production deployment was not part of this grant. The handoff requires a screenshot review before a named production candidate.
 
 ## Grant
 - Approver: founder, this session, by “I approved Phase C.”
@@ -17,4 +26,4 @@
 `npm ci`, `npm run db:up`, then `npm run dev`. Open `/`. The demo remains at `/demo`. A business account is `/signup`, then the on-screen verify link, then `/mfa`, then `/app`. `npm run db:backup` writes a local SQL dump. Tests clear the local database.
 
 ## Next
-The founder asked on 2026-12-09 to move activleadhq.com to production and unpack a build at `/var/www/activleadhq`. A local standalone zip is at `release/activleadhq-production.zip`. It has not been uploaded, and DNS has not been changed. On the server, `pm2 start npm -- start` is the wrong entry. The zip has `server.js` and no `next` command. The chosen listen port is 3009. Nginx for this host is enabled at `/etc/nginx/sites-enabled/activleadhq.com` and proxies to `127.0.0.1:3009`. Certbot issued a certificate for `activleadhq.com` and `www.activleadhq.com` on 2026-12-10, expiring 2027-03-09. `pm2 start` with no file fails because there is no ecosystem file. The server directory still has the old package. A build there on 2026-12-09 used Next.js 16.5.1 and failed because `src/app` was absent. The source package to upload is `release/activleadhq-source.zip`. After unpacking, `src/app/page.tsx` must exist, then `npm ci` and `npm run build`. `npm start` listens on `127.0.0.1:3009`. The public site is `https://activleadhq.com`. Stripe, a named AI model, and mail stay unset. Screen-reader certification, 200% zoom, clipboard permission, and lab performance remain pending.
+The upload file is `release/activleadhq-source.zip`. Public buttons go to `/signup` and `/signin`. The production build redirects `/demo` to `/signup`. Local `npm run dev` still opens `/demo`. Email delivery, Stripe, and a named AI model stay unset, and the copy says so. Unpack into `/var/www/activleadhq`. Keep `/etc/activleadhq.env`. Then `npm ci`, `npm run build`, migrate, and `pm2 start npm --name activleadhq -- start` on `127.0.0.1:3009`.

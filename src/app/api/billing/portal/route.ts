@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!customer) return jsonError(401, "auth", "Sign in to continue.");
   if (!customer.ok) return jsonError(customer.status, "forbidden", customer.message);
   if (!customer.customerId) return jsonError(409, "billing", "Stripe has not confirmed a customer for this business yet.");
-  if (!stripeConfigured()) return jsonError(503, "billing_unconfigured", "Stripe is not configured on this computer.");
+  if (!stripeConfigured()) return jsonError(503, "billing_unconfigured", "Stripe is not configured.");
   const origin = (process.env.APP_ORIGIN ?? "http://127.0.0.1:3000").trim();
   const body = new URLSearchParams({
     customer: customer.customerId,

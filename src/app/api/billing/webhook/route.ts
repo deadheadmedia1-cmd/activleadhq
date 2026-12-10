@@ -9,7 +9,7 @@ type PgError = { code?: string };
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) return jsonError(503, "billing_unconfigured", "Stripe is not configured on this computer.");
+  if (!secret) return jsonError(503, "billing_unconfigured", "Stripe is not configured.");
   const payload = await request.text();
   if (payload.length > 100_000) return jsonError(413, "billing", "The billing notice was too large.");
   const fresh = verifyStripeSignature(payload, request.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000));

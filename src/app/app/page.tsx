@@ -6,7 +6,7 @@ export default function DashboardPage() {
   return (
     <LeadWorkspace
       mode="followups"
-      title="Dashboard"
+      title="Overview"
       lede="Here's what needs your attention today."
       showMetrics
       showOnboarding

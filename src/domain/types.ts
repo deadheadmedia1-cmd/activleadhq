@@ -1,4 +1,4 @@
-export const PALETTES = ["cobalt", "teal", "indigo"] as const;
+export const PALETTES = ["cobalt", "teal", "indigo", "violet"] as const;
 export type PaletteId = (typeof PALETTES)[number];
 
 export const LIFECYCLES = ["New", "Contacted", "Won", "Lost", "Closed"] as const;

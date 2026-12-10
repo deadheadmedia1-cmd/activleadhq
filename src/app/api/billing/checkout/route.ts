@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (!prepared) return jsonError(401, "auth", "Sign in to continue.");
   if (!prepared.ok) return jsonError(prepared.status, "forbidden", prepared.message);
   if (!stripeConfigured()) {
-    return jsonError(503, "billing_unconfigured", "Stripe is not configured on this computer. Opening this page does not grant access.");
+    return jsonError(503, "billing_unconfigured", "Stripe is not configured. Opening this page does not grant access.");
   }
   const origin = (process.env.APP_ORIGIN ?? "http://127.0.0.1:3000").trim();
   const price = process.env.STRIPE_PRICE_ID ?? "";

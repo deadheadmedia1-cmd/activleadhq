@@ -21,7 +21,7 @@ const statement = existing.rowCount
 const formatted = await client.query(statement, [appPassword]);
 await client.query(formatted.rows[0].q);
 
-const files = ["../sql/001_phase_b.sql", "../sql/002_phase_c.sql"];
+const files = ["../sql/001_phase_b.sql", "../sql/002_phase_c.sql", "../sql/003_violet_palette.sql"];
 try {
   await client.query("BEGIN");
   for (const file of files) {

@@ -14,6 +14,11 @@
 - Drafts go through a server gate: owner opt-in, a daily limit, and a check that blocks prices, discounts, guarantees, and appointments. The message is not stored. No external model is called.
 - Founder reads use a definer function that returns counts and business names. Customer contact fields are not in that result. The role is a column the app role cannot set.
 
+## Visual system
+- Marketing colors live on `.marketing` and do not replace the signed-in palette.
+- Application palettes remain Cobalt, Teal, and Indigo, plus optional Violet. The default stored value is still `cobalt`.
+- `/manifest.webmanifest` and `/sw.js` identify the installable app. The service worker caches only `/icons/` and `/og.png`. Account routes and API responses send `Cache-Control: no-store`.
+
 ## Not installed
 - Mail transport, a named AI model, Stripe keys, and Hostinger.
 - Prisma. SQL migrations live in `sql/001_phase_b.sql` and `sql/002_phase_c.sql`.

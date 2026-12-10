@@ -125,8 +125,15 @@ export function LeadWorkspace({
       </div>
       {showOnboarding ? <Checklist onOpen={openDrawer} leadId={selected?.id ?? rows[0]?.id ?? ""} /> : null}
       {showMetrics ? <MetricStrip metrics={metrics} search={search} /> : null}
+      {showMetrics ? (
+        <p className="mobile-pulse">
+          <strong>{counts.overdue} overdue</strong>
+          <span>{counts.today} due today</span>
+          <a href="#follow-up-queue">Start follow-ups</a>
+        </p>
+      ) : null}
       {notice ? <p role="status">{notice}</p> : null}
-      <section className="workspace" data-has-lead={selected ? "true" : "false"}>
+      <section className="workspace" id={showMetrics ? "follow-up-queue" : undefined} data-has-lead={selected ? "true" : "false"}>
         <div className="queue">
           <div className="queue-head">
             <h2>{mode === "leads" ? "Customers" : "Follow-up queue"}</h2>

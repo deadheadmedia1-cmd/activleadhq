@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Building2, CalendarClock, LayoutDashboard, Menu, PanelLeft, Plus, Settings, Users } from "lucide-react";
+import { BarChart3, Building2, CalendarClock, LayoutDashboard, Menu, MoreHorizontal, PanelLeft, Plus, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -47,11 +47,11 @@ function Toaster({ notice, onDismiss }: { notice: { message: string; tone: "ok" 
 
 function navFor(basePath: "/demo" | "/app") {
   return [
-    { href: basePath, label: "Dashboard", icon: LayoutDashboard, match: (path: string) => path === basePath },
-    { href: `${basePath}/leads`, label: "Leads", icon: Users, match: (path: string) => path.startsWith(`${basePath}/leads`) },
-    { href: `${basePath}/follow-ups`, label: "Follow-Ups", icon: CalendarClock, match: (path: string) => path.startsWith(`${basePath}/follow-ups`) },
-    { href: `${basePath}/reports`, label: "Reports", icon: BarChart3, match: (path: string) => path.startsWith(`${basePath}/reports`) },
-    { href: `${basePath}/settings`, label: "Settings", icon: Settings, match: (path: string) => path.startsWith(`${basePath}/settings`) },
+    { href: basePath, label: "Overview", icon: LayoutDashboard, match: (path: string) => path === basePath, secondary: false },
+    { href: `${basePath}/leads`, label: "Leads", icon: Users, match: (path: string) => path.startsWith(`${basePath}/leads`), secondary: false },
+    { href: `${basePath}/follow-ups`, label: "Follow-ups", icon: CalendarClock, match: (path: string) => path.startsWith(`${basePath}/follow-ups`), secondary: false },
+    { href: `${basePath}/reports`, label: "Reports", icon: BarChart3, match: (path: string) => path.startsWith(`${basePath}/reports`), secondary: true },
+    { href: `${basePath}/settings`, label: "Settings", icon: Settings, match: (path: string) => path.startsWith(`${basePath}/settings`), secondary: false },
   ];
 }
 
@@ -71,13 +71,38 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   const { query, update, search } = useWorkspaceQuery();
   const openDrawer = useOpenDrawer();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeResult, setActiveResult] = useState(0);
 
   useEffect(() => {
     setMenuOpen(false);
+    setMoreOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+        document.body.dataset.keyboard = "open";
+      }
+    };
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+        delete document.body.dataset.keyboard;
+      }, 0);
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+      delete document.body.dataset.keyboard;
+    };
+  }, []);
 
   if (!ready || !state) {
     return <p className="boot" role="status">{mode === "remote" ? "Loading your workspace." : "Loading the local demo."}</p>;
@@ -115,7 +140,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const href = search ? `${item.href}?${search}` : item.href;
             return (
-              <Link key={item.href} href={href} aria-current={item.match(pathname) ? "page" : undefined}>
+              <Link key={item.href} href={href} className={item.secondary ? "nav-secondary" : undefined} aria-current={item.match(pathname) ? "page" : undefined}>
                 <Icon size={20} aria-hidden="true" />
                 <span className="nav-label">{item.label}</span>
                 <span className="tooltip" aria-hidden="true">{item.label}</span>
@@ -150,7 +175,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           <div className="popover">
             <button type="button" className="org" aria-expanded={orgOpen} onClick={() => setOrgOpen((open) => !open)}>
               <Building2 size={18} aria-hidden="true" />
-              {state.businessName}
+              <span className="org-name">{state.businessName}</span>
             </button>
             {orgOpen ? (
               <p className="popover-panel" role="note">
@@ -220,22 +245,29 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             ))}
           </select>
           <button type="button" className="btn btn-primary" onClick={() => openDrawer({ type: "add" })}>
-            <Plus size={18} aria-hidden="true" /> Add Lead
+            <Plus size={18} aria-hidden="true" /> Quick add
           </button>
         </header>
         <div className="content" id="content">{children}</div>
         <footer className="demo-foot">
           {mode === "remote" ? (
             <>
-              <span>Saved on this computer · No messages are sent</span>
+              <span>Saved for this business · No messages are sent</span>
               <button
                 type="button"
                 className="linkish"
                 onClick={() => {
-                  void fetch("/api/auth/signout", {
-                    method: "POST",
-                    headers: { "x-activlead-request": "1" },
-                  }).then(() => window.location.assign("/signin"));
+                  void (async () => {
+                    if ("caches" in window) {
+                      const keys = await caches.keys();
+                      await Promise.all(keys.map((key) => caches.delete(key)));
+                    }
+                    await fetch("/api/auth/signout", {
+                      method: "POST",
+                      headers: { "x-activlead-request": "1" },
+                    });
+                    window.location.assign("/signin");
+                  })();
                 }}
               >
                 Sign out
@@ -257,6 +289,38 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           )}
         </footer>
       </div>
+      <nav className="mobile-nav" aria-label="Mobile">
+        {[
+          { href: basePath, label: "Today", icon: LayoutDashboard, current: pathname === basePath },
+          { href: `${basePath}/leads`, label: "Leads", icon: Users, current: pathname.startsWith(`${basePath}/leads`) },
+          { href: `${basePath}/follow-ups`, label: "Tasks", icon: CalendarClock, current: pathname.startsWith(`${basePath}/follow-ups`) },
+        ].map((item) => {
+          const Icon = item.icon;
+          const href = search ? `${item.href}?${search}` : item.href;
+          return (
+            <Link key={item.label} href={href} aria-current={item.current ? "page" : undefined}>
+              <Icon size={18} aria-hidden="true" />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          aria-haspopup="menu"
+          aria-current={pathname.startsWith(`${basePath}/reports`) || pathname.startsWith(`${basePath}/settings`) ? "page" : undefined}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <MoreHorizontal size={18} aria-hidden="true" />
+          More
+        </button>
+      </nav>
+      {moreOpen ? (
+        <div className="more-sheet" role="menu">
+          <Link role="menuitem" className="menu-item" href={search ? `${basePath}/reports?${search}` : `${basePath}/reports`}>Reports</Link>
+          <Link role="menuitem" className="menu-item" href={search ? `${basePath}/settings?${search}` : `${basePath}/settings`}>Settings</Link>
+        </div>
+      ) : null}
       <Toaster notice={toast} onDismiss={dismissToast} />
     </div>
   );

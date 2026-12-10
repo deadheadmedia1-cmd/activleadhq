@@ -623,7 +623,7 @@ function FormDrawer({ onClose }: { onClose: () => void }) {
       {error ? <p className="alert" role="alert">{error}</p> : null}
       {mode === "remote" ? (
         <>
-          <p>Saving marks this form as ready on this computer. It accepts an inquiry into this business and does not send email or text.</p>
+          <p>Saving marks this form as ready. It accepts an inquiry into this business and does not send email or text.</p>
           {configured && address ? <p>Form address: <a href={address}>{address}</a></p> : <p className="muted">Save the form as configured to show its address.</p>}
         </>
       ) : (

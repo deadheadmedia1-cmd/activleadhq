@@ -1,6 +1,6 @@
 # Project brief
 **Date:** 2026-12-09
-**Status:** Phase A, Phase B, and Phase C are in this workspace. A production zip for activleadhq.com has been built locally and has not been uploaded.
+**Status:** Phase A, Phase B, and Phase C are in this workspace, with the v3.1 landing page and visual shell. The upload package is `release/activleadhq-source.zip` (2026-12-10, about 198 KB). It has not been uploaded. Unzip it at `/var/www/activleadhq`, then `npm ci` and `npm run build`.
 
 ActivLead HQ helps an owner of a 2–15 person service business see which inquiry needs attention and take the next contact action without CRM complexity.
 

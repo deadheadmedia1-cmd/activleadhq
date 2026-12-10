@@ -30,6 +30,20 @@ export const PALETTE_TOKENS: Record<PaletteId, PaletteTokens> = {
   cobalt: { ...shared, id: "cobalt", label: "Cobalt", accent: "#3B66F5", accentSoft: "#EFF6FF" },
   teal: { ...shared, id: "teal", label: "Teal", accent: "#0F766E", accentSoft: "#F0FDFA" },
   indigo: { ...shared, id: "indigo", label: "Indigo", accent: "#4F46E5", accentSoft: "#EEF2FF" },
+  violet: {
+    id: "violet",
+    label: "Violet",
+    canvas: "#F5F6FA",
+    surface: "#FFFFFF",
+    surfaceSubtle: "#F8F7FC",
+    border: "#E4E3EE",
+    text: "#17182E",
+    mutedOnSurface: "#62657B",
+    mutedOnCanvas: "#62657B",
+    accent: "#6746DF",
+    accentSoft: "#EEE9FF",
+    accentForeground: "#FFFFFF",
+  },
 };
 
 export const STATUS_COLORS = {

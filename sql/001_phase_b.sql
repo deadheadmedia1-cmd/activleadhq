@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS membership (
 CREATE TABLE IF NOT EXISTS user_preference (
   organization_id uuid NOT NULL REFERENCES organization (id),
   user_id uuid NOT NULL REFERENCES app_user (id),
-  palette text NOT NULL DEFAULT 'cobalt' CHECK (palette IN ('cobalt', 'teal', 'indigo')),
+  palette text NOT NULL DEFAULT 'cobalt' CHECK (palette IN ('cobalt', 'teal', 'indigo', 'violet')),
   rail_compact boolean NOT NULL DEFAULT false,
   onboarding_dismissed boolean NOT NULL DEFAULT false,
   PRIMARY KEY (organization_id, user_id)

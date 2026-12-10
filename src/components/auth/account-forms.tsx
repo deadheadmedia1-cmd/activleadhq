@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 type Payload = { message?: string; next?: string; verificationPath?: string; secret?: string; otpauth?: string; mode?: string };
 
@@ -37,9 +37,10 @@ export function SignupForm() {
   }
 
   return (
-    <main id="content" className="landing">
-      <h1>Create a business</h1>
-      <p>This account stays on this computer. No mail is sent. Use at least 15 characters for the password.</p>
+    <AuthSplit
+      title="Create a business"
+      intro="Create the account for your business. Use at least 15 characters. Email delivery is not connected, so the verification link appears here."
+    >
       {error ? <p className="alert" role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {path ? <p>Verification link: <a href={path}>{path}</a></p> : null}
@@ -50,8 +51,8 @@ export function SignupForm() {
         <Field id="signup-password" label="Password" value={password} onChange={setPassword} type="password" autoComplete="new-password" />
         <button className="btn btn-primary" type="submit">Create business</button>
       </form>
-      <p><Link href="/signin">Sign in</Link> · <Link href="/">Back</Link></p>
-    </main>
+      <p className="auth-switch">Already have an account? <Link href="/signin">Sign in</Link></p>
+    </AuthSplit>
   );
 }
 
@@ -71,16 +72,47 @@ export function SigninForm() {
   }
 
   return (
-    <main id="content" className="landing">
-      <h1>Sign in</h1>
-      <p>Use the email and password for a business saved on this computer.</p>
+    <AuthSplit title="Sign in" intro="Sign in to your business account.">
       {error ? <p className="alert" role="alert">{error}</p> : null}
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <Field id="signin-email" label="Email" value={email} onChange={setEmail} type="email" autoComplete="username" />
         <Field id="signin-password" label="Password" value={password} onChange={setPassword} type="password" autoComplete="current-password" />
         <button className="btn btn-primary" type="submit">Sign in</button>
       </form>
-      <p><Link href="/signup">Create a business</Link> · <Link href="/">Back</Link></p>
+      <p className="auth-switch">Don&apos;t have an account? <Link href="/signup">Create a business</Link></p>
+    </AuthSplit>
+  );
+}
+
+function AuthSplit({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
+  return (
+    <main id="content" className="auth-split">
+      <section className="auth-form-pane">
+        <Link href="/" className="m-brand auth-home">
+          <span className="logo" aria-hidden="true">A</span>
+          ActivLead HQ
+        </Link>
+        <div className="auth-form-card">
+          <span className="logo auth-mark" aria-hidden="true">A</span>
+          <h1>{title}</h1>
+          <p>{intro}</p>
+          {children}
+        </div>
+      </section>
+      <aside className="auth-brand-pane">
+        <div className="auth-brand-copy">
+          <p className="eyebrow">Lead acquisition and follow-up</p>
+          <h2>Find more leads. Follow up faster. <span>Win more business.</span></h2>
+          <p>Capture inquiries, prioritize your next action, and keep opportunities moving in one focused workspace.</p>
+        </div>
+        <div className="auth-mock" aria-hidden="true">
+          <div className="auth-mock-bar"><span className="logo">A</span> Sample studio</div>
+          <div className="auth-mock-metrics"><b>3</b><b>2</b><b>—</b><b>0</b></div>
+          <div className="auth-mock-row"><span>Northwind Studio</span><i>New</i></div>
+          <div className="auth-mock-row"><span>Harbor &amp; Co</span><i>New</i></div>
+          <div className="auth-mock-row"><span>Lumen Consulting</span><i>New</i></div>
+        </div>
+      </aside>
     </main>
   );
 }
@@ -233,7 +265,7 @@ export function PublicLeadForm({ publicId }: { publicId: string }) {
   return (
     <main id="content" className="landing">
       <h1>Tell the business what you need</h1>
-      <p>This saves an inquiry on this computer. It does not send a text or email.</p>
+      <p>This saves an inquiry for the business. It does not send a text or email.</p>
       {error ? <p className="alert" role="alert">{error}</p> : null}
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <div className="sr-only" aria-hidden="true">

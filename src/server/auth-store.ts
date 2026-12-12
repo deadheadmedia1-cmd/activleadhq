@@ -52,7 +52,11 @@ export async function signupAccount(input: {
     if (!token) return { ok: false, status: 500, message: "The business was not created." };
     return { ok: true, verificationPath: `/verify?token=${token}` };
   } catch (error) {
-    if (pgError(error).code === "23505") {
+    const databaseError = pgError(error);
+    if (databaseError.code === "42501" && (databaseError.message ?? "").includes("pilot_closed")) {
+      return { ok: false, status: 403, message: "This private pilot accepts named businesses only." };
+    }
+    if (databaseError.code === "23505") {
       return { ok: false, status: 409, message: "An account with that email already exists. Sign in instead." };
     }
     throw error;

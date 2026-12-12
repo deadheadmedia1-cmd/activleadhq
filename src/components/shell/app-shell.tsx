@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Building2, CalendarClock, LayoutDashboard, Menu, MoreHorizontal, PanelLeft, Plus, Settings, Users } from "lucide-react";
+import { BarChart3, Building2, CalendarClock, Kanban, LayoutDashboard, Menu, MoreHorizontal, PanelLeft, Plus, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -49,6 +49,7 @@ function navFor(basePath: "/demo" | "/app") {
   return [
     { href: basePath, label: "Overview", icon: LayoutDashboard, match: (path: string) => path === basePath, secondary: false },
     { href: `${basePath}/leads`, label: "Leads", icon: Users, match: (path: string) => path.startsWith(`${basePath}/leads`), secondary: false },
+    { href: `${basePath}/pipeline`, label: "Pipeline", icon: Kanban, match: (path: string) => path.startsWith(`${basePath}/pipeline`), secondary: false },
     { href: `${basePath}/follow-ups`, label: "Follow-ups", icon: CalendarClock, match: (path: string) => path.startsWith(`${basePath}/follow-ups`), secondary: false },
     { href: `${basePath}/reports`, label: "Reports", icon: BarChart3, match: (path: string) => path.startsWith(`${basePath}/reports`), secondary: true },
     { href: `${basePath}/settings`, label: "Settings", icon: Settings, match: (path: string) => path.startsWith(`${basePath}/settings`), secondary: false },
@@ -308,7 +309,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           type="button"
           aria-expanded={moreOpen}
           aria-haspopup="menu"
-          aria-current={pathname.startsWith(`${basePath}/reports`) || pathname.startsWith(`${basePath}/settings`) ? "page" : undefined}
+          aria-current={pathname.startsWith(`${basePath}/reports`) || pathname.startsWith(`${basePath}/settings`) || pathname.startsWith(`${basePath}/pipeline`) ? "page" : undefined}
           onClick={() => setMoreOpen((open) => !open)}
         >
           <MoreHorizontal size={18} aria-hidden="true" />
@@ -317,6 +318,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       </nav>
       {moreOpen ? (
         <div className="more-sheet" role="menu">
+          <Link role="menuitem" className="menu-item" href={search ? `${basePath}/pipeline?${search}` : `${basePath}/pipeline`}>Pipeline</Link>
           <Link role="menuitem" className="menu-item" href={search ? `${basePath}/reports?${search}` : `${basePath}/reports`}>Reports</Link>
           <Link role="menuitem" className="menu-item" href={search ? `${basePath}/settings?${search}` : `${basePath}/settings`}>Settings</Link>
         </div>

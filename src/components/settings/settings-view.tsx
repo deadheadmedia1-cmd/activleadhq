@@ -27,7 +27,7 @@ export function SettingsView() {
       </div>
       <section className="panel">
         <h2>Getting started</h2>
-        <p className="muted">Resume your onboarding checklist whenever you need it.</p>
+        <p className="muted">Resume your onboarding checklist whenever you need it. Setup does not include payment.</p>
         <button type="button" className="btn" onClick={() => { void apply({ type: "resume-onboarding" }); router.push(basePath); }}>Resume onboarding</button>
       </section>
       <section className="panel">
@@ -42,7 +42,7 @@ export function SettingsView() {
       {mode === "remote" && owner ? <TeamInvite /> : null}
       <section className="panel">
         <h2>Appearance</h2>
-        <p className="muted">{mode === "remote" ? "Cobalt stays the default. Save to keep another palette for this account. Reset returns to Cobalt." : "Cobalt stays the default. Preview a palette, then save it in this browser. Reset returns to Cobalt."}</p>
+        <p className="muted">{mode === "remote" ? "Violet is the default for a new account. Cobalt, Teal, and Indigo stay available. Reset returns to Violet. An account that already saved a palette keeps it." : "Violet is the default. Cobalt, Teal, and Indigo stay available. Reset returns to Violet."}</p>
         <div className="swatches" role="group" aria-label="Color palettes">
           {(Object.keys(PALETTE_TOKENS) as PaletteId[]).map((id) => (
             <button key={id} type="button" className="swatch" aria-pressed={selected === id} onClick={() => setPreview(id)}>
@@ -53,7 +53,7 @@ export function SettingsView() {
         </div>
         <div className="row" style={{ marginTop: 12 }}>
           <button type="button" className="btn btn-primary" onClick={() => { void apply({ type: "set-palette", palette: selected }); setPreview(null); }}>Save appearance</button>
-          <button type="button" className="btn" onClick={() => { void apply({ type: "set-palette", palette: "cobalt" }); setPreview(null); }}>Reset palette</button>
+          <button type="button" className="btn" onClick={() => { void apply({ type: "set-palette", palette: "violet" }); setPreview(null); }}>Reset palette</button>
         </div>
       </section>
       <section className="panel">
@@ -76,6 +76,7 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
   const [length, setLength] = useState("concise");
   const [plan, setPlan] = useState("local");
   const [configured, setConfigured] = useState(false);
+  const [verified, setVerified] = useState(false);
   const [hasCustomer, setHasCustomer] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -93,9 +94,10 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
     });
     void fetch("/api/billing/status", { headers }).then(async (response) => {
       if (!response.ok) return;
-      const body = (await response.json()) as { status?: string; configured?: boolean; hasCustomer?: boolean };
+      const body = (await response.json()) as { status?: string; configured?: boolean; verified?: boolean; hasCustomer?: boolean };
       if (body.status) setPlan(body.status);
       setConfigured(body.configured === true);
+      setVerified(body.verified === true);
       setHasCustomer(body.hasCustomer === true);
     });
   }, []);
@@ -154,7 +156,7 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
     <>
       <section className="panel">
         <h2>AI drafts</h2>
-        <p>Drafts use a reviewed template. No external model is named, so a provider key is not sent anywhere. Nothing is sent to the customer. The default tone is Professional and the default length is Concise.</p>
+        <p>Drafts use a reviewed template. No external model is named, so a provider key is not sent anywhere. Nothing is sent to the customer. A live AI release waits until manual entry, the embeddable form, follow-ups, and billing verification are accepted. The default tone is Professional and the default length is Concise.</p>
         {founder ? <p><a href="/founder">Open founder overview</a></p> : null}
         <label className="row"><input type="checkbox" checked={optIn} disabled={!owner} onChange={(event) => setOptIn(event.target.checked)} /> Allow template drafts for this business</label>
         <div className="row">
@@ -178,9 +180,9 @@ function AccountControls({ owner, founder, businessName }: { owner: boolean; fou
       </section>
       <section className="panel">
         <h2>Billing</h2>
-        <p>Plan record: {plan}. {configured ? "Stripe is configured. A return from checkout does not change this record." : "Stripe is not configured. This screen cannot grant access."}</p>
+        <p>Plan record: {plan}. {verified ? "Billing is verified for this environment. A return from checkout does not change this record." : configured ? "Stripe keys are present. Paid onboarding stays deferred until a signed billing notice is verified in this environment." : "Paid onboarding is deferred until billing is verified. Checkout stays closed."}</p>
         <div className="row">
-          <button type="button" className="btn" disabled={!owner} onClick={() => { void checkout(); }}>Continue to checkout</button>
+          {verified ? <button type="button" className="btn" disabled={!owner} onClick={() => { void checkout(); }}>Continue to checkout</button> : null}
           {hasCustomer ? <button type="button" className="btn" disabled={!owner} onClick={() => { void portal(); }}>Open billing portal</button> : null}
         </div>
         {hasCustomer ? null : <p className="muted">The billing portal opens after Stripe confirms a customer. Opening it does not change the plan by itself.</p>}

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { freshFixtures, applyDemo } from "@/domain/reduce";
 import type { DemoAction } from "@/domain/reduce";
-import type { ApplyResult, DemoState, PaletteId } from "@/domain/types";
+import { DEFAULT_PALETTE, type ApplyResult, type DemoState, type PaletteId } from "@/domain/types";
 import { STORAGE_KEY, TIMEZONE } from "@/domain/types";
 import { parseStoredState } from "@/domain/storage";
 
@@ -37,7 +37,7 @@ function blankState(): DemoState {
     profileSaved: false,
     hoursSaved: false,
     formConfigured: false,
-    palette: "cobalt",
+    palette: DEFAULT_PALETTE,
     railCompact: false,
     onboardingDismissed: false,
     leads: [],
@@ -111,7 +111,7 @@ export function DemoProvider({ mode = "local", children }: { mode?: "local" | "r
     }
   }, [mode, ready, state, storageWarned, showToast]);
 
-  const palette = preview ?? state?.palette ?? "cobalt";
+  const palette = preview ?? state?.palette ?? DEFAULT_PALETTE;
   useEffect(() => {
     document.documentElement.dataset.palette = palette;
   }, [palette]);

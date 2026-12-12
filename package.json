@@ -12,7 +12,9 @@
     "db:up": "node scripts/ensure-local-db.mjs",
     "db:backup": "node scripts/backup-local.mjs",
     "db:restore": "node scripts/restore-local.mjs",
-    "founder:grant": "node scripts/grant-founder.mjs"
+    "founder:grant": "node scripts/grant-founder.mjs",
+    "pilot:allow": "node scripts/allow-pilot.mjs allow",
+    "pilot:revoke": "node scripts/allow-pilot.mjs revoke"
   },
   "engines": {
     "node": ">=20"

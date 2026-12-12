@@ -4,7 +4,7 @@ import { applyDemo } from "@/domain/reduce";
 import type { DemoAction } from "@/domain/reduce";
 import { normalizeContact } from "@/domain/reduce";
 import type { Activity, DemoState, Lead, Member } from "@/domain/types";
-import { TIMEZONE } from "@/domain/types";
+import { DEFAULT_PALETTE, TIMEZONE } from "@/domain/types";
 import type { BoundSession } from "@/server/db";
 
 const OWNER_ONLY = new Set<DemoAction["type"]>(["save-profile", "save-hours", "save-form", "reassign"]);
@@ -37,6 +37,10 @@ type LeadRow = {
   first_success_at: Date | null;
   won_at: Date | null;
   won_amount_minor: number | null;
+  qualification: Lead["qualification"];
+  stage: Lead["stage"];
+  opportunity_value_minor: number | null;
+  stage_reason: string;
   version: number;
   created_by_user: boolean;
   hours_start_at_receipt: string;
@@ -78,7 +82,8 @@ export async function loadWorkspace(client: PoolClient): Promise<DemoState> {
   const form = await client.query<{ public_id: string }>("SELECT public_id FROM form_source");
   const leads = await client.query<LeadRow>(
     `SELECT id, name, service, source, contact, owner_membership_id, description, lifecycle, due_at, created_at,
-            first_attempt_at, first_success_at, won_at, won_amount_minor, version, created_by_user,
+            first_attempt_at, first_success_at, won_at, won_amount_minor, qualification, stage,
+            opportunity_value_minor, stage_reason, version, created_by_user,
             hours_start_at_receipt, hours_end_at_receipt
      FROM lead ORDER BY created_at DESC`,
   );
@@ -112,7 +117,7 @@ export async function loadWorkspace(client: PoolClient): Promise<DemoState> {
     profileSaved: organization.profile_saved,
     hoursSaved: organization.hours_saved,
     formConfigured: organization.form_configured,
-    palette: pref?.palette ?? "cobalt",
+    palette: pref?.palette ?? DEFAULT_PALETTE,
     railCompact: pref?.rail_compact ?? false,
     onboardingDismissed: pref?.onboarding_dismissed ?? false,
     leads: leads.rows.map((row) => ({
@@ -130,6 +135,10 @@ export async function loadWorkspace(client: PoolClient): Promise<DemoState> {
       firstSuccessAt: iso(row.first_success_at),
       wonAt: iso(row.won_at),
       wonAmountMinor: row.won_amount_minor,
+      qualification: row.qualification,
+      stage: row.stage,
+      opportunityValueMinor: row.opportunity_value_minor,
+      stageReason: row.stage_reason,
       version: row.version,
       createdByUser: row.created_by_user,
       hoursStartAtReceipt: row.hours_start_at_receipt,
@@ -173,10 +182,11 @@ async function saveWorkspace(client: PoolClient, state: DemoState): Promise<void
     await client.query(
       `INSERT INTO lead (
          id, organization_id, name, service, source, contact, contact_key, owner_membership_id, description,
-         lifecycle, due_at, created_at, first_attempt_at, first_success_at, won_at, won_amount_minor, version,
+         lifecycle, due_at, created_at, first_attempt_at, first_success_at, won_at, won_amount_minor,
+         qualification, stage, opportunity_value_minor, stage_reason, version,
          created_by_user, hours_start_at_receipt, hours_end_at_receipt
        )
-       SELECT $1, private.current_org(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+       SELECT $1, private.current_org(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
        ON CONFLICT (id) DO UPDATE SET
          name = EXCLUDED.name,
          service = EXCLUDED.service,
@@ -191,6 +201,10 @@ async function saveWorkspace(client: PoolClient, state: DemoState): Promise<void
          first_success_at = EXCLUDED.first_success_at,
          won_at = EXCLUDED.won_at,
          won_amount_minor = EXCLUDED.won_amount_minor,
+         qualification = EXCLUDED.qualification,
+         stage = EXCLUDED.stage,
+         opportunity_value_minor = EXCLUDED.opportunity_value_minor,
+         stage_reason = EXCLUDED.stage_reason,
          version = EXCLUDED.version,
          created_by_user = EXCLUDED.created_by_user`,
       [
@@ -209,6 +223,10 @@ async function saveWorkspace(client: PoolClient, state: DemoState): Promise<void
         lead.firstSuccessAt,
         lead.wonAt,
         lead.wonAmountMinor,
+        lead.qualification,
+        lead.stage,
+        lead.opportunityValueMinor,
+        lead.stageReason,
         lead.version,
         lead.createdByUser,
         lead.hoursStartAtReceipt,

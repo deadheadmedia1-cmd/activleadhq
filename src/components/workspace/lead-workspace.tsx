@@ -12,7 +12,7 @@ import { dashboardMetrics } from "@/domain/metrics";
 import { activeFilterCount, dueBadge, filterLeads, nextActionCopy } from "@/domain/queue";
 import { dueText, formatClock, formatWhen } from "@/domain/time";
 import type { Lead, QueueTab } from "@/domain/types";
-import { LIFECYCLES, isTerminal } from "@/domain/types";
+import { LIFECYCLES, formatDollars, isTerminal } from "@/domain/types";
 import { useDemo } from "@/state/demo-store";
 import { useWorkspaceQuery } from "@/state/use-query";
 
@@ -269,6 +269,7 @@ function Detail({
             {menuOpen ? (
               <div className="menu" role="menu">
                 <button type="button" role="menuitem" className="menu-item" onClick={() => { setMenuOpen(false); openDrawer({ type: "edit", leadId: lead.id }); }}>Edit customer</button>
+                <button type="button" role="menuitem" className="menu-item" onClick={() => { setMenuOpen(false); openDrawer({ type: "pipeline", leadId: lead.id }); }}>Qualification and stage</button>
                 <button type="button" role="menuitem" className="menu-item" onClick={() => { setMenuOpen(false); openDrawer({ type: "reassign", leadId: lead.id }); }}>Reassign</button>
                 <button type="button" role="menuitem" className="menu-item" onClick={() => { setMenuOpen(false); openDrawer({ type: "history", leadId: lead.id }); }}>View full history</button>
                 {!terminal ? <button type="button" role="menuitem" className="menu-item" onClick={() => { setMenuOpen(false); openDrawer({ type: "terminal", leadId: lead.id, action: "won" }); }}>Mark won</button> : null}
@@ -284,6 +285,9 @@ function Detail({
         <div><small>Contact</small><strong>{lead.contact}</strong></div>
         <div><small>Assigned to</small><strong>{owner}</strong></div>
         <div><small>Follow-up</small><strong>{lead.dueAt ? formatWhen(lead.dueAt, timeZone) : "None"}</strong></div>
+        <div><small>Qualification</small><strong>{lead.qualification}</strong></div>
+        <div><small>Stage</small><strong>{lead.stage ?? "Not in pipeline"}</strong></div>
+        <div><small>Opportunity value</small><strong>{lead.opportunityValueMinor === null ? "None" : formatDollars(lead.opportunityValueMinor)}</strong></div>
       </div>
       <div className="next">
         <div>

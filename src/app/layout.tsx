@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-palette="cobalt">
+    <html lang="en" data-palette="violet" suppressHydrationWarning>
       <body className={inter.className}>
         <Script id="palette-boot" strategy="beforeInteractive">
           {`try{var raw=localStorage.getItem("activlead-hq-phase-a-v1");var saved=raw?JSON.parse(raw):null;if(saved&&["cobalt","teal","indigo","violet"].indexOf(saved.palette)>=0&&location.pathname.indexOf("/demo")===0)document.documentElement.dataset.palette=saved.palette;}catch(e){}`}

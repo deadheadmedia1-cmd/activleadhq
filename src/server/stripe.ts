@@ -97,3 +97,7 @@ export function mapStripeEvent(payload: unknown): { ok: true; eventId: string; t
 export function stripeConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID && process.env.STRIPE_WEBHOOK_SECRET);
 }
+
+export function billingVerified(): boolean {
+  return stripeConfigured() && process.env.BILLING_VERIFIED === "verified";
+}

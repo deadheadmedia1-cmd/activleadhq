@@ -16,7 +16,7 @@ export function LandingPage() {
             <h1>Find more leads. Follow up faster. <span>Win more business.</span></h1>
             <p className="hero-copy">Capture inquiries, prioritize your next action, and keep opportunities moving in one focused workspace.</p>
             <div className="hero-actions">
-              <Link className="btn btn-primary" href="/signup">Get started</Link>
+              <Link className="btn btn-primary" href="/signin">Sign in</Link>
               <a className="btn" href="#how-it-works">See how it works</a>
             </div>
           </div>
@@ -45,7 +45,7 @@ export function LandingPage() {
                   <span className="mini-btn">Add inquiry</span>
                 </div>
                 <h3>Capture inquiries</h3>
-                <p>Add someone manually or take a website form. CSV import and inbound webhooks are not in this release.</p>
+                <p>Add someone manually or embed an inquiry form on a website. CSV import and inbound webhooks are not in this release.</p>
               </article>
               <article>
                 <div className="mini-ui" aria-hidden="true">
@@ -113,7 +113,7 @@ export function LandingPage() {
                   <li>The phone opens the same follow-up queue.</li>
                   <li>This release does not save work while you are offline.</li>
                 </ul>
-                <Link className="btn btn-primary" href="/signup">Get started</Link>
+                <Link className="btn btn-primary" href="/signin">Sign in</Link>
               </div>
               <div className="phone" aria-hidden="true">
                 <div className="phone-screen">
@@ -144,7 +144,7 @@ export function LandingPage() {
               </details>
               <details>
                 <summary>How do inquiries get in?</summary>
-                <p>Manual quick add and a website form are available. CSV import, webhooks, and connected email intake are not available in this release.</p>
+                <p>Manual quick add and an embeddable inquiry form are the intake channels in this release. CSV import, webhooks, and connected email intake are not available.</p>
               </details>
               <details>
                 <summary>Does AI write the replies?</summary>
@@ -152,14 +152,14 @@ export function LandingPage() {
               </details>
               <details>
                 <summary>What is available now?</summary>
-                <p>Create a business account, then record inquiries and follow-ups in your workspace. Email and text are not sent. Checkout does not change a plan by itself.</p>
+                <p>This is a private pilot. Accounts are issued to named businesses. Sign in if you already have one. Email and text are not sent. Checkout does not change a plan.</p>
               </details>
             </div>
           </section>
           <section className="final-cta" aria-labelledby="cta-title">
             <h2 id="cta-title" className="section-title">Don&apos;t let the next lead slip away.</h2>
-            <p>Create your business account. The follow-up workspace is ready when you sign in.</p>
-            <Link className="btn btn-primary" href="/signup">Get started</Link>
+            <p>Sign in if your business is already on the private pilot.</p>
+            <Link className="btn btn-primary" href="/signin">Sign in</Link>
           </section>
           <footer className="m-footer">
             <Link href="/" className="m-brand">

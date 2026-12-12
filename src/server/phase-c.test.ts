@@ -14,8 +14,13 @@ const NOW = new Date("2026-12-09T15:00:00.000Z");
 let admin: Client;
 
 async function readyOwner(label: string) {
+  const email = `${label}.${Date.now()}@example.com`;
+  await admin.query(
+    "INSERT INTO private.pilot_allow (email) VALUES (lower(trim($1))) ON CONFLICT (email) DO NOTHING",
+    [email],
+  );
   const created = await signupAccount({
-    email: `${label}.${Date.now()}@example.com`,
+    email,
     password: "correct horse battery",
     name: "Ada Owner",
     business: `${label} HVAC`,
@@ -67,7 +72,7 @@ describe("phase C billing, drafts, and founder access", () => {
         email_token, session, mfa_totp, app_user, organization
       RESTART IDENTITY CASCADE
     `);
-    await admin.query("TRUNCATE private.login_attempt, private.auth_context");
+    await admin.query("TRUNCATE private.login_attempt, private.auth_context, private.pilot_allow");
   });
 
   afterAll(async () => {

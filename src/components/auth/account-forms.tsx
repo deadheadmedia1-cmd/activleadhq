@@ -38,8 +38,8 @@ export function SignupForm() {
 
   return (
     <AuthSplit
-      title="Create a business"
-      intro="Create the account for your business. Use at least 15 characters. Email delivery is not connected, so the verification link appears here."
+      title="Private pilot"
+      intro="Only a named business can create an account. Use at least 15 characters. Email delivery is not connected, so the verification link appears here."
     >
       {error ? <p className="alert" role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
@@ -79,7 +79,6 @@ export function SigninForm() {
         <Field id="signin-password" label="Password" value={password} onChange={setPassword} type="password" autoComplete="current-password" />
         <button className="btn btn-primary" type="submit">Sign in</button>
       </form>
-      <p className="auth-switch">Don&apos;t have an account? <Link href="/signup">Create a business</Link></p>
     </AuthSplit>
   );
 }

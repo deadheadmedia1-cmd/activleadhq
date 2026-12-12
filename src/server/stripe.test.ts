@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { mapStripeEvent, verifyStripeSignature } from "@/server/stripe";
+import { billingVerified, mapStripeEvent, verifyStripeSignature } from "@/server/stripe";
 
 const secret = "whsec_local_test";
 const now = 1_700_000_000;
@@ -36,4 +36,34 @@ describe("stripe notices", () => {
     expect(mapped.ok).toBe(true);
     if (mapped.ok) expect(mapped.update.status).toBe("incomplete");
   });
+
+  it("keeps paid onboarding closed until billing is marked verified", () => {
+    const previous = {
+      key: process.env.STRIPE_SECRET_KEY,
+      price: process.env.STRIPE_PRICE_ID,
+      webhook: process.env.STRIPE_WEBHOOK_SECRET,
+      verified: process.env.BILLING_VERIFIED,
+    };
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_PRICE_ID;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    delete process.env.BILLING_VERIFIED;
+    expect(billingVerified()).toBe(false);
+    process.env.STRIPE_SECRET_KEY = "sk_test_local";
+    process.env.STRIPE_PRICE_ID = "price_local";
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_local";
+    process.env.BILLING_VERIFIED = "yes";
+    expect(billingVerified()).toBe(false);
+    process.env.BILLING_VERIFIED = "verified";
+    expect(billingVerified()).toBe(true);
+    restore("STRIPE_SECRET_KEY", previous.key);
+    restore("STRIPE_PRICE_ID", previous.price);
+    restore("STRIPE_WEBHOOK_SECRET", previous.webhook);
+    restore("BILLING_VERIFIED", previous.verified);
+  });
 });
+
+function restore(name: "STRIPE_SECRET_KEY" | "STRIPE_PRICE_ID" | "STRIPE_WEBHOOK_SECRET" | "BILLING_VERIFIED", value: string | undefined) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}

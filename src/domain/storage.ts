@@ -13,6 +13,10 @@ export function parseStoredState(raw: string | null, now: Date): { state: DemoSt
     for (const lead of parsed.leads) {
       if (!lead.hoursStartAtReceipt) lead.hoursStartAtReceipt = "09:00";
       if (!lead.hoursEndAtReceipt) lead.hoursEndAtReceipt = "17:00";
+      if (!lead.qualification) lead.qualification = "Unreviewed";
+      if (lead.stage === undefined) lead.stage = null;
+      if (lead.opportunityValueMinor === undefined) lead.opportunityValueMinor = null;
+      if (typeof lead.stageReason !== "string") lead.stageReason = "";
     }
     return { state: parsed };
   } catch {

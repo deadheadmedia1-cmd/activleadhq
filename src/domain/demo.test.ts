@@ -288,3 +288,29 @@ describe("storage shape", () => {
     expect(createFixtures(NOW).leads).toHaveLength(14);
   });
 });
+
+describe("pipeline", () => {
+  it("saves qualification and an open stage, and requires a disqualification reason", () => {
+    const lead = state().leads[0];
+    if (!lead) throw new Error("missing lead");
+    const saved = applyDemo(state(), {
+      type: "set-pipeline",
+      leadId: lead.id,
+      expectedVersion: lead.version,
+      input: { qualification: "Qualified", stage: "Discovery", value: "1200", reason: "" },
+    }, meta("pipe"));
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    const row = saved.state.leads.find((item) => item.id === lead.id);
+    expect(row?.qualification).toBe("Qualified");
+    expect(row?.stage).toBe("Discovery");
+    expect(row?.opportunityValueMinor).toBe(120000);
+    const refused = applyDemo(saved.state, {
+      type: "set-pipeline",
+      leadId: lead.id,
+      expectedVersion: row?.version ?? 0,
+      input: { qualification: "Disqualified", stage: "", value: "", reason: "" },
+    }, meta("pipe-2"));
+    expect(refused.ok).toBe(false);
+  });
+});

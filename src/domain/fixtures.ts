@@ -1,5 +1,5 @@
 import { wallParts, zonedWallTimeToUtc } from "@/domain/time";
-import type { DemoState, Lead } from "@/domain/types";
+import { DEFAULT_PALETTE, type DemoState, type Lead } from "@/domain/types";
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -51,6 +51,10 @@ export function createFixtures(now: Date): DemoState {
       firstSuccessAt: null,
       wonAt: null,
       wonAmountMinor: null,
+      qualification: index === 2 ? "Qualified" : "Unreviewed",
+      stage: index === 2 ? "Proposal" : null,
+      opportunityValueMinor: index === 2 ? 450000 : null,
+      stageReason: "",
       version: 1,
       hoursStartAtReceipt: "09:00",
       hoursEndAtReceipt: "17:00",
@@ -82,6 +86,10 @@ export function createFixtures(now: Date): DemoState {
       firstSuccessAt: new Date(success).toISOString(),
       wonAt: new Date(won).toISOString(),
       wonAmountMinor: null,
+      qualification: "Qualified",
+      stage: "Won",
+      opportunityValueMinor: null,
+      stageReason: "",
       version: 1,
       hoursStartAtReceipt: "09:00",
       hoursEndAtReceipt: "17:00",
@@ -100,7 +108,7 @@ export function createFixtures(now: Date): DemoState {
     profileSaved: false,
     hoursSaved: false,
     formConfigured: false,
-    palette: "cobalt",
+    palette: DEFAULT_PALETTE,
     railCompact: false,
     onboardingDismissed: false,
     leads,

@@ -1,6 +1,6 @@
 import { withUser } from "@/server/db";
 import { jsonError, jsonResult, readCookie, rejectCrossSite } from "@/server/http";
-import { stripeConfigured } from "@/server/stripe";
+import { billingVerified, stripeConfigured } from "@/server/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ export async function GET(request: Request) {
     ok: true,
     status: status.status,
     configured: stripeConfigured(),
+    verified: billingVerified(),
     hasCustomer: Boolean(status.provider_customer_id),
   });
 }

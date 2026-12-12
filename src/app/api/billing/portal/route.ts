@@ -1,6 +1,6 @@
 import { withUser } from "@/server/db";
 import { jsonError, jsonResult, readCookie, rejectCrossSite } from "@/server/http";
-import { stripeConfigured } from "@/server/stripe";
+import { billingVerified } from "@/server/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!customer) return jsonError(401, "auth", "Sign in to continue.");
   if (!customer.ok) return jsonError(customer.status, "forbidden", customer.message);
   if (!customer.customerId) return jsonError(409, "billing", "Stripe has not confirmed a customer for this business yet.");
-  if (!stripeConfigured()) return jsonError(503, "billing_unconfigured", "Stripe is not configured.");
+  if (!billingVerified()) return jsonError(503, "billing_unverified", "Paid onboarding is deferred until billing is verified.");
   const origin = (process.env.APP_ORIGIN ?? "http://127.0.0.1:3000").trim();
   const body = new URLSearchParams({
     customer: customer.customerId,

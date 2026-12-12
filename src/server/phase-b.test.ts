@@ -14,8 +14,16 @@ loadLocalEnv();
 const NOW = new Date("2026-12-09T15:00:00.000Z");
 let admin: Client;
 
+async function allowPilot(email: string) {
+  await admin.query(
+    "INSERT INTO private.pilot_allow (email) VALUES (lower(trim($1))) ON CONFLICT (email) DO NOTHING",
+    [email],
+  );
+}
+
 async function readyOwner(label: string) {
   const email = `${label}.${Date.now()}@example.com`;
+  await allowPilot(email);
   const created = await signupAccount({
     email,
     password: "correct horse battery",
@@ -51,7 +59,7 @@ describe("phase B tenancy", () => {
         email_token, session, mfa_totp, app_user, organization
       RESTART IDENTITY CASCADE
     `);
-    await admin.query("TRUNCATE private.login_attempt, private.auth_context");
+    await admin.query("TRUNCATE private.login_attempt, private.auth_context, private.pilot_allow");
   });
 
   afterAll(async () => {
@@ -66,6 +74,7 @@ describe("phase B tenancy", () => {
     expect(role.rows[0]?.rolsuper).toBe(false);
     expect(role.rows[0]?.rolbypassrls).toBe(false);
     await expect(getPool().query("SELECT email FROM app_user")).rejects.toThrow(/permission denied/i);
+    await expect(getPool().query("SELECT email FROM private.pilot_allow")).rejects.toThrow(/permission denied/i);
 
     const tokenA = await readyOwner("alpha");
     const tokenB = await readyOwner("beta");
@@ -163,6 +172,27 @@ describe("phase B tenancy", () => {
     const contacts = twice?.state.leads[0]?.events.filter((event) => event.kind === "contact") ?? [];
     expect(contacts).toHaveLength(1);
     expect(twice?.state.leads[0]?.lifecycle).toBe("New");
+  });
+
+  it("creates a business only for an email on the pilot list", async () => {
+    const email = `closed.${Date.now()}@example.com`;
+    const account = {
+      email,
+      password: "correct horse battery",
+      name: "Ada Owner",
+      business: "Closed HVAC",
+    };
+    const refused = await signupAccount(account);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.status).toBe(403);
+    const missing = await admin.query("SELECT id FROM app_user WHERE email = $1", [email]);
+    expect(missing.rowCount).toBe(0);
+
+    await allowPilot(email);
+    const created = await signupAccount(account);
+    expect(created.ok).toBe(true);
+    const saved = await admin.query("SELECT id FROM app_user WHERE email = $1", [email]);
+    expect(saved.rowCount).toBe(1);
   });
 
   it("blocks a member from business settings and stores one public inquiry", async () => {

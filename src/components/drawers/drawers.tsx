@@ -6,14 +6,15 @@ import type { DraftChannel, DraftLength, DraftPurpose, DraftTone } from "@/domai
 import { memberName } from "@/domain/fixtures";
 import type { ContactInput, LeadInput } from "@/domain/reduce";
 import { formatWhen, isOutsideBusinessHours, nextWorkingSlot, parseHourMinute, toDateTimeLocalValue, zonedWallTimeToUtc } from "@/domain/time";
-import type { ContactMethod, Lead } from "@/domain/types";
-import { METHODS, SOURCES, outcomesFor } from "@/domain/types";
+import type { ContactMethod, Lead, Qualification, Stage } from "@/domain/types";
+import { METHODS, QUALIFICATIONS, SOURCES, STAGES, outcomesFor } from "@/domain/types";
+import { inquiryEmbedMarkup } from "@/domain/embed";
 import { PALETTE_TOKENS } from "@/domain/palette";
 import { useDemo } from "@/state/demo-store";
 
 export type DrawerRequest =
   | { type: "add" | "profile" | "hours" | "form" }
-  | { type: "edit" | "contact" | "draft" | "reschedule" | "history" | "reassign" | "reopen"; leadId: string }
+  | { type: "edit" | "contact" | "draft" | "reschedule" | "history" | "reassign" | "reopen" | "pipeline"; leadId: string }
   | { type: "terminal"; leadId: string; action: "won" | "lost" | "closed" };
 
 const DrawerContext = createContext<(request: DrawerRequest | null) => void>(() => undefined);
@@ -59,6 +60,8 @@ function DrawerHost({ request }: { request: DrawerRequest | null }) {
       return lead ? <ReassignDrawer key={lead.id} lead={lead} onClose={close} /> : null;
     case "terminal":
       return lead ? <TerminalDrawer key={`${request.action}-${lead.id}`} lead={lead} action={request.action} onClose={close} /> : null;
+    case "pipeline":
+      return lead ? <PipelineDrawer key={lead.id} lead={lead} onClose={close} /> : null;
     case "profile":
       return <ProfileDrawer onClose={close} />;
     case "hours":
@@ -608,12 +611,31 @@ function HoursDrawer({ onClose }: { onClose: () => void }) {
 }
 
 function FormDrawer({ onClose }: { onClose: () => void }) {
-  const { state, apply, mode } = useDemo();
+  const { state, apply, mode, notify } = useDemo();
   const [configured, setConfigured] = useState(state?.formConfigured ?? false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
+  const [origin, setOrigin] = useState("");
+  const snippetRef = useRef<HTMLTextAreaElement>(null);
   const requestClose = useCloseGuard(dirty, onClose);
   const address = state?.publicFormId ? `/f/${state.publicFormId}` : "";
+  const snippet = origin && address ? inquiryEmbedMarkup(origin, address) : null;
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  async function copyEmbed() {
+    if (!snippet) return;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      notify("Embed code copied. Paste it on the business website.");
+    } catch {
+      snippetRef.current?.focus();
+      snippetRef.current?.select();
+      notify("Copy was blocked. The embed code is selected so you can copy it manually.", "error");
+    }
+  }
+
   return (
     <DrawerFrame title="Lead capture form" onClose={requestClose} onSubmit={async () => {
       const result = await apply({ type: "save-form", configured });
@@ -625,11 +647,76 @@ function FormDrawer({ onClose }: { onClose: () => void }) {
         <>
           <p>Saving marks this form as ready. It accepts an inquiry into this business and does not send email or text.</p>
           {configured && address ? <p>Form address: <a href={address}>{address}</a></p> : <p className="muted">Save the form as configured to show its address.</p>}
+          {configured && snippet ? (
+            <div className="field">
+              <label htmlFor="form-embed">Embed code</label>
+              <textarea id="form-embed" ref={snippetRef} readOnly value={snippet} />
+              <button type="button" className="btn" onClick={() => { void copyEmbed(); }}>Copy embed code</button>
+            </div>
+          ) : null}
         </>
       ) : (
         <p>This demo does not publish a public form or accept inquiries from the internet.</p>
       )}
       <label className="row"><input type="checkbox" checked={configured} onChange={(event) => { setConfigured(event.target.checked); setDirty(true); }} /> {mode === "remote" ? "Accept inquiries from this form" : "Mark the capture form as configured for this demo"}</label>
+    </DrawerFrame>
+  );
+}
+
+function PipelineDrawer({ lead, onClose }: { lead: Lead; onClose: () => void }) {
+  const { apply } = useDemo();
+  const [qualification, setQualification] = useState<Qualification>(lead.qualification);
+  const [stage, setStage] = useState<Stage | "">(lead.stage ?? "");
+  const [value, setValue] = useState(lead.opportunityValueMinor === null ? "" : (lead.opportunityValueMinor / 100).toFixed(2));
+  const [reason, setReason] = useState(lead.stageReason);
+  const [error, setError] = useState("");
+
+  async function save() {
+    setError("");
+    const result = await apply({
+      type: "set-pipeline",
+      leadId: lead.id,
+      expectedVersion: lead.version,
+      input: { qualification, stage, value, reason },
+    });
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    onClose();
+  }
+
+  return (
+    <DrawerFrame
+      title="Qualification and stage"
+      subtitle={lead.name}
+      onClose={onClose}
+      onSubmit={() => { void save(); }}
+      footer={<button type="submit" className="btn btn-primary">Save</button>}
+    >
+      {error ? <p className="alert" role="alert">{error}</p> : null}
+      <div className="field">
+        <label htmlFor="pipe-qualification">Qualification</label>
+        <select id="pipe-qualification" value={qualification} onChange={(event) => setQualification(event.target.value as Qualification)}>
+          {QUALIFICATIONS.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="pipe-stage">Sales stage</label>
+        <select id="pipe-stage" value={stage} onChange={(event) => setStage(event.target.value as Stage | "")}>
+          <option value="">Not in the pipeline</option>
+          {STAGES.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="pipe-value">Opportunity value</label>
+        <input id="pipe-value" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="pipe-reason">Reason</label>
+        <textarea id="pipe-reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+      </div>
+      <p className="muted">Disqualified and Lost need a reason. Won and Lost close the inquiry and clear the open follow-up.</p>
     </DrawerFrame>
   );
 }

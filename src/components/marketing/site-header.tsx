@@ -25,10 +25,10 @@ export function SiteHeader() {
             <a key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}</a>
           ))}
           <Link href="/signin" onClick={() => setOpen(false)}>Sign in</Link>
-          <Link className="btn btn-primary" href="/signup" onClick={() => setOpen(false)}>Get started</Link>
+          <Link className="btn btn-primary" href="/signin" onClick={() => setOpen(false)}>Sign in</Link>
         </nav>
         <div className="sitebar-end">
-          <Link className="btn btn-primary header-cta" href="/signup">Get started</Link>
+          <Link className="btn btn-primary header-cta" href="/signin">Sign in</Link>
           <button
             type="button"
             className="icon-btn m-menu"

@@ -1,7 +1,7 @@
 import { createFixtures, memberName } from "@/domain/fixtures";
 import { isOutsideBusinessHours, parseHourMinute, zonedWallTimeToUtc } from "@/domain/time";
-import type { ApplyResult, ContactMethod, DemoState, Lead, Lifecycle } from "@/domain/types";
-import { PALETTES, SOURCES, isSuccessOutcome, isTerminal, outcomesFor } from "@/domain/types";
+import type { ApplyResult, ContactMethod, DemoState, Lead, Lifecycle, Qualification, Stage } from "@/domain/types";
+import { PALETTES, QUALIFICATIONS, SOURCES, STAGES, isOpenStage, isSuccessOutcome, isTerminal, outcomesFor } from "@/domain/types";
 import type { PaletteId } from "@/domain/types";
 
 export type Meta = { now: Date; operationId: string; nextId: () => string };
@@ -30,6 +30,13 @@ export type LeadInput = {
   overrideHours: boolean;
 };
 
+export type PipelineInput = {
+  qualification: Qualification;
+  stage: Stage | "";
+  value: string;
+  reason: string;
+};
+
 export type TerminalInput = {
   action: "won" | "lost" | "closed";
   amount: string;
@@ -51,6 +58,7 @@ export type DemoAction =
   | { type: "record-contact"; leadId: string; expectedVersion: number; input: ContactInput }
   | { type: "reschedule"; leadId: string; expectedVersion: number; input: ScheduleInput }
   | { type: "set-terminal"; leadId: string; expectedVersion: number; input: TerminalInput }
+  | { type: "set-pipeline"; leadId: string; expectedVersion: number; input: PipelineInput }
   | { type: "reopen"; leadId: string; expectedVersion: number; input: ScheduleInput };
 
 const fail = (state: DemoState, message: string, field?: string): ApplyResult => ({ ok: false, state, message, field });
@@ -194,6 +202,7 @@ export function applyDemo(state: DemoState, action: DemoAction, meta: Meta): App
     case "record-contact":
     case "reschedule":
     case "set-terminal":
+    case "set-pipeline":
     case "reopen": {
       const claimed = claimOperation(state, action, meta.operationId);
       if (claimed) return claimed;
@@ -213,6 +222,7 @@ function applyMutation(state: DemoState, action: DemoAction, meta: Meta): ApplyR
   if (action.type === "record-contact") return recordContact(state, action.leadId, action.expectedVersion, action.input, meta);
   if (action.type === "reschedule") return reschedule(state, action.leadId, action.expectedVersion, action.input, meta);
   if (action.type === "set-terminal") return setTerminal(state, action.leadId, action.expectedVersion, action.input, meta);
+  if (action.type === "set-pipeline") return setPipeline(state, action.leadId, action.expectedVersion, action.input, meta);
   if (action.type === "reopen") return reopen(state, action.leadId, action.expectedVersion, action.input, meta);
   return fail(state, "That action is not available.");
 }
@@ -254,6 +264,10 @@ function addLead(state: DemoState, input: LeadInput, meta: Meta): ApplyResult {
     firstSuccessAt: null,
     wonAt: null,
     wonAmountMinor: null,
+    qualification: "Unreviewed",
+    stage: null,
+    opportunityValueMinor: null,
+    stageReason: "",
     version: 1,
     createdByUser: true,
     hoursStartAtReceipt: state.hoursStart,
@@ -342,6 +356,9 @@ function recordContact(
   const success = isSuccessOutcome(input.outcome);
   let wonAt = guard.wonAt;
   let wonAmountMinor = guard.wonAmountMinor;
+  let stage = guard.stage;
+  let opportunityValueMinor = guard.opportunityValueMinor;
+  let stageReason = guard.stageReason;
   const extraEvents: Lead["events"] = [];
   const at = meta.now.toISOString();
 
@@ -358,10 +375,20 @@ function recordContact(
     dueAt = null;
     if (input.next === "won") {
       lifecycle = "Won";
+      stage = "Won";
       if (!wonAt) wonAt = at;
-      if (amount.minor !== null) wonAmountMinor = amount.minor;
-    } else if (input.next === "lost") lifecycle = "Lost";
-    else lifecycle = "Closed";
+      if (amount.minor !== null) {
+        wonAmountMinor = amount.minor;
+        opportunityValueMinor = amount.minor;
+      }
+    } else if (input.next === "lost") {
+      lifecycle = "Lost";
+      stage = "Lost";
+      stageReason = input.reason.trim();
+    } else {
+      lifecycle = "Closed";
+      if (isOpenStage(stage)) stage = null;
+    }
     extraEvents.push({
       id: meta.nextId(),
       kind: "status",
@@ -378,6 +405,9 @@ function recordContact(
     dueAt,
     wonAt,
     wonAmountMinor,
+    stage,
+    opportunityValueMinor,
+    stageReason,
     firstAttemptAt: guard.firstAttemptAt ?? at,
     firstSuccessAt: success ? (guard.firstSuccessAt ?? at) : guard.firstSuccessAt,
     version: guard.version + 1,
@@ -429,9 +459,13 @@ function setTerminal(state: DemoState, leadId: string, expectedVersion: number, 
   if (input.reason.length > 500) return fail(state, "Use 500 characters or fewer for the reason.", "reason");
   const at = meta.now.toISOString();
   const lifecycle: Lifecycle = input.action === "won" ? "Won" : input.action === "lost" ? "Lost" : "Closed";
+  const stage = lifecycle === "Won" ? "Won" : lifecycle === "Lost" ? "Lost" : isOpenStage(guard.stage) ? null : guard.stage;
   const lead: Lead = {
     ...guard,
     lifecycle,
+    stage,
+    stageReason: input.reason.trim() || guard.stageReason,
+    opportunityValueMinor: lifecycle === "Won" && amount.minor !== null ? amount.minor : guard.opportunityValueMinor,
     dueAt: null,
     wonAt: lifecycle === "Won" ? (guard.wonAt ?? at) : guard.wonAt,
     wonAmountMinor: lifecycle === "Won" && amount.minor !== null ? amount.minor : guard.wonAmountMinor,
@@ -461,11 +495,68 @@ function reopen(state: DemoState, leadId: string, expectedVersion: number, input
   const lead: Lead = {
     ...guard,
     lifecycle: guard.firstSuccessAt ? "Contacted" : "New",
+    stage: guard.stage === "Won" || guard.stage === "Lost" ? null : guard.stage,
     dueAt: due.iso,
     version: guard.version + 1,
     events: [...guard.events, { id: meta.nextId(), kind: "status", text: "Inquiry reopened", at, byUser: true }],
   };
   return ok(replaceLead(state, lead), "Inquiry reopened with a new follow-up.");
+}
+
+function setPipeline(state: DemoState, leadId: string, expectedVersion: number, input: PipelineInput, meta: Meta): ApplyResult {
+  const guard = versionGuard(state, leadId, expectedVersion);
+  if (!("id" in guard)) return guard;
+  if (!(QUALIFICATIONS as readonly string[]).includes(input.qualification)) return fail(state, "Choose a qualification.", "qualification");
+  if (input.stage !== "" && !(STAGES as readonly string[]).includes(input.stage)) return fail(state, "Choose a pipeline stage.", "stage");
+  const amount = parseAmount(input.value);
+  if (!amount.ok) return fail(state, amount.message, "value");
+  if (input.reason.length > 500) return fail(state, "Use 500 characters or fewer for the reason.", "reason");
+  const stage: Stage | null = input.stage === "" ? null : input.stage;
+  if (input.qualification === "Disqualified" && !input.reason.trim()) {
+    return fail(state, "Enter why this inquiry is disqualified.", "reason");
+  }
+  if (stage === "Lost" && !input.reason.trim()) return fail(state, "Enter why this opportunity was lost.", "reason");
+  if (isOpenStage(stage) && isTerminal(guard.lifecycle)) {
+    return fail(state, "Reopen this inquiry before putting it back in the pipeline.");
+  }
+  const at = meta.now.toISOString();
+  let lifecycle = guard.lifecycle;
+  let dueAt = guard.dueAt;
+  let wonAt = guard.wonAt;
+  let wonAmountMinor = guard.wonAmountMinor;
+  if (stage === "Won") {
+    lifecycle = "Won";
+    dueAt = null;
+    wonAt = guard.wonAt ?? at;
+    if (amount.minor !== null) wonAmountMinor = amount.minor;
+  } else if (stage === "Lost") {
+    lifecycle = "Lost";
+    dueAt = null;
+  }
+  const lead: Lead = {
+    ...guard,
+    lifecycle,
+    dueAt,
+    wonAt,
+    wonAmountMinor,
+    qualification: input.qualification,
+    stage,
+    opportunityValueMinor: amount.minor !== null ? amount.minor : guard.opportunityValueMinor,
+    stageReason: input.reason.trim(),
+    version: guard.version + 1,
+    events: [
+      ...guard.events,
+      {
+        id: meta.nextId(),
+        kind: "status",
+        text: stage ? `Qualification ${input.qualification}. Stage ${stage}.` : `Qualification ${input.qualification}.`,
+        at,
+        notes: input.reason.trim() || undefined,
+        byUser: true,
+      },
+    ],
+  };
+  return ok(replaceLead(state, lead), stage ? `Saved in ${stage}.` : "Qualification saved.");
 }
 
 export function freshFixtures(now: Date): DemoState {

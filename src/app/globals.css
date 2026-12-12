@@ -1211,6 +1211,14 @@ body:has(dialog[open]) .more-sheet { display: none; }
   .auth-mock { transform: none; }
 }
 
+.pipeline-summary { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px; }
+.pipeline-summary div { min-width: 160px; }
+.pipeline-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pipeline-col { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); }
+.pipeline-col h2 { margin: 0 0 8px; font-size: 16px; }
+.pipeline-col button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; margin-top: 8px; }
+.pipeline-col button small { color: var(--muted); }
+
 @media (max-width: 767px) {
   .marketing h1 { font-size: 40px; }
   .section-title { font-size: 32px; }
@@ -1218,4 +1226,5 @@ body:has(dialog[open]) .more-sheet { display: none; }
   .hero { padding: 48px 0 120px; }
   .pv-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pwa-band, .final-cta { padding: 28px 20px; }
+  .pipeline-board { grid-template-columns: 1fr; }
 }

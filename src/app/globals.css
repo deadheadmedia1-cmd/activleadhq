@@ -1228,3 +1228,14 @@ body:has(dialog[open]) .more-sheet { display: none; }
   .pwa-band, .final-cta { padding: 28px 20px; }
   .pipeline-board { grid-template-columns: 1fr; }
 }
+
+html[data-appearance="dark"] {
+  --canvas: #12141c;
+  --surface: #1c1f2a;
+  --surface-subtle: #171a24;
+  --border: #343848;
+  --text: #f4f6fb;
+  --muted: #b7bdd0;
+  --muted-canvas: #b7bdd0;
+  --shadow: none;
+}

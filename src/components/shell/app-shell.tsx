@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Building2, CalendarClock, Kanban, LayoutDashboard, Menu, MoreHorizontal, PanelLeft, Plus, Settings, Users } from "lucide-react";
+import { BarChart3, Building2, CalendarClock, Kanban, LayoutDashboard, Menu, MoreHorizontal, PanelLeft, Plus, Search, Settings, Tags, Users, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -9,6 +9,8 @@ import { initials } from "@/domain/initials";
 import { useDemo } from "@/state/demo-store";
 import { useWorkspaceQuery } from "@/state/use-query";
 import { leadHaystack } from "@/domain/queue";
+import { OFFLINE_CONTACT_KEY, OFFLINE_LEAD_KEY, OFFLINE_SEEN_KEY, attentionCount } from "@/domain/remaining";
+import { WorkspaceRuntime } from "@/components/pwa/workspace-runtime";
 import { scopeLabel } from "@/domain/time";
 import type { DateScope } from "@/domain/types";
 import { SCOPES } from "@/domain/types";
@@ -51,6 +53,9 @@ function navFor(basePath: "/demo" | "/app") {
     { href: `${basePath}/leads`, label: "Leads", icon: Users, match: (path: string) => path.startsWith(`${basePath}/leads`), secondary: false },
     { href: `${basePath}/pipeline`, label: "Pipeline", icon: Kanban, match: (path: string) => path.startsWith(`${basePath}/pipeline`), secondary: false },
     { href: `${basePath}/follow-ups`, label: "Follow-ups", icon: CalendarClock, match: (path: string) => path.startsWith(`${basePath}/follow-ups`), secondary: false },
+    { href: `${basePath}/prospects`, label: "Prospects", icon: Search, match: (path: string) => path.startsWith(`${basePath}/prospects`), secondary: true },
+    { href: `${basePath}/sources`, label: "Sources", icon: Tags, match: (path: string) => path.startsWith(`${basePath}/sources`), secondary: true },
+    { href: `${basePath}/tools`, label: "Tools", icon: Wrench, match: (path: string) => path.startsWith(`${basePath}/tools`), secondary: true },
     { href: `${basePath}/reports`, label: "Reports", icon: BarChart3, match: (path: string) => path.startsWith(`${basePath}/reports`), secondary: true },
     { href: `${basePath}/settings`, label: "Settings", icon: Settings, match: (path: string) => path.startsWith(`${basePath}/settings`), secondary: false },
   ];
@@ -76,6 +81,11 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   const [orgOpen, setOrgOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeResult, setActiveResult] = useState(0);
+  const [attention, setAttention] = useState(0);
+  useEffect(() => {
+    if (!state) return;
+    setAttention(attentionCount(state, new Date()));
+  }, [state]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -143,7 +153,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             return (
               <Link key={item.href} href={href} className={item.secondary ? "nav-secondary" : undefined} aria-current={item.match(pathname) ? "page" : undefined}>
                 <Icon size={20} aria-hidden="true" />
-                <span className="nav-label">{item.label}</span>
+                <span className="nav-label">{item.label}{item.label === "Leads" && attention > 0 ? ` (${attention})` : ""}</span>
                 <span className="tooltip" aria-hidden="true">{item.label}</span>
               </Link>
             );
@@ -259,6 +269,11 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
                 className="linkish"
                 onClick={() => {
                   void (async () => {
+                    window.localStorage.removeItem(OFFLINE_LEAD_KEY);
+                    window.localStorage.removeItem(OFFLINE_CONTACT_KEY);
+                    window.localStorage.removeItem(OFFLINE_SEEN_KEY);
+                    const badge = navigator as Navigator & { clearAppBadge?: () => Promise<void> };
+                    void badge.clearAppBadge?.();
                     if ("caches" in window) {
                       const keys = await caches.keys();
                       await Promise.all(keys.map((key) => caches.delete(key)));
@@ -309,7 +324,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           type="button"
           aria-expanded={moreOpen}
           aria-haspopup="menu"
-          aria-current={pathname.startsWith(`${basePath}/reports`) || pathname.startsWith(`${basePath}/settings`) || pathname.startsWith(`${basePath}/pipeline`) ? "page" : undefined}
+          aria-current={pathname.startsWith(`${basePath}/reports`) || pathname.startsWith(`${basePath}/settings`) || pathname.startsWith(`${basePath}/pipeline`) || pathname.startsWith(`${basePath}/sources`) || pathname.startsWith(`${basePath}/tools`) || pathname.startsWith(`${basePath}/prospects`) ? "page" : undefined}
           onClick={() => setMoreOpen((open) => !open)}
         >
           <MoreHorizontal size={18} aria-hidden="true" />
@@ -319,10 +334,14 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       {moreOpen ? (
         <div className="more-sheet" role="menu">
           <Link role="menuitem" className="menu-item" href={search ? `${basePath}/pipeline?${search}` : `${basePath}/pipeline`}>Pipeline</Link>
+          <Link role="menuitem" className="menu-item" href={search ? `${basePath}/prospects?${search}` : `${basePath}/prospects`}>Prospects</Link>
+          <Link role="menuitem" className="menu-item" href={search ? `${basePath}/sources?${search}` : `${basePath}/sources`}>Sources</Link>
+          <Link role="menuitem" className="menu-item" href={search ? `${basePath}/tools?${search}` : `${basePath}/tools`}>Tools</Link>
           <Link role="menuitem" className="menu-item" href={search ? `${basePath}/reports?${search}` : `${basePath}/reports`}>Reports</Link>
           <Link role="menuitem" className="menu-item" href={search ? `${basePath}/settings?${search}` : `${basePath}/settings`}>Settings</Link>
         </div>
       ) : null}
+      <WorkspaceRuntime />
       <Toaster notice={toast} onDismiss={dismissToast} />
     </div>
   );

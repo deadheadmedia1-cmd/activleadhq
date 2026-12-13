@@ -39,7 +39,7 @@ export function SignupForm() {
   return (
     <AuthSplit
       title="Private pilot"
-      intro="Only a named business can create an account. Use at least 15 characters. Email delivery is not connected, so the verification link appears here."
+      intro="Only a named business can create an account while the pilot list is on. Use at least 15 characters. If email is not connected, the verification link appears here."
     >
       {error ? <p className="alert" role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
@@ -236,6 +236,14 @@ export function PublicLeadForm({ publicId }: { publicId: string }) {
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [brand, setBrand] = useState<string | null>(null);
+  useEffect(() => {
+    void fetch(`/api/public/forms/${publicId}/brand`).then(async (response) => {
+      if (!response.ok) return;
+      const body = (await response.json()) as { label?: string | null };
+      setBrand(typeof body.label === "string" && body.label.trim() ? body.label.trim() : null);
+    }).catch(() => undefined);
+  }, [publicId]);
 
   async function submit() {
     setError("");
@@ -263,7 +271,7 @@ export function PublicLeadForm({ publicId }: { publicId: string }) {
 
   return (
     <main id="content" className="landing">
-      <h1>Tell the business what you need</h1>
+      <h1>{brand ? `Tell ${brand} what you need` : "Tell the business what you need"}</h1>
       <p>This saves an inquiry for the business. It does not send a text or email.</p>
       {error ? <p className="alert" role="alert">{error}</p> : null}
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>

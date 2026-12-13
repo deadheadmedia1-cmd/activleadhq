@@ -1,19 +1,22 @@
 # Active context
-**Checkpoint:** 2026-12-10. Founder set January 1, 2027 as the private pilot (soft launch) and January 30, 2027 as the public hard launch. Mandatory security and workflow gates are due January 1. Paid billing, live mail, and a demonstrated production restore are due January 30. `release/activleadhq-source.zip` now rejects a new business unless that email is on `private.pilot_allow`. It has not been uploaded. Public buttons point at sign-in. `/signup` stays available as a direct address for a named participant.
+**Checkpoint:** 2026-12-11. Founder approved the local build through P1 and lifted the January 1 and January 30 build holds. P2 stays out. This grant is local implementation in `c:\_Projects\activleadhq`. It does not deploy, send mail, or name an AI vendor. Production still needs a named zip, destination, operator, and expiry. Git is present: branch `main` tracks `origin/main`. Latest commit observed before this build is `d55bc5e`. No commit was requested.
+
+Founder set January 1, 2027 as the private pilot (soft launch) and January 30, 2027 as the public hard launch. Mandatory security and workflow gates are due January 1. Paid billing, live mail, and a demonstrated production restore are due January 30. `release/activleadhq-source.zip` (211,595 bytes) rejects a new business unless that email is on `private.pilot_allow` and includes `sql/005_pilot_allow.sql` and `sql/006_pipeline.sql`. It has not been uploaded. A fetch of https://activleadhq.com/signup on 2026-12-11 still returned the older page titled in the body as “Create a business,” with copy that the account stays on this computer. The homepage still offered “Get started” and “Create a business.” The folder `release/source` is an older tree and is not the upload package.
 
 ## UI handoff
 - Grant: founder, this session, by “Confirmed. Implement.”
 - Scope: public landing page and the authenticated visual shell. Auth, database, tenancy, and existing workflows stay.
 - Violet is the default palette for a new account. Cobalt, Teal, and Indigo remain available. An account that already saved a palette keeps it.
-- Shipped dashboard figures stay New inquiries, Needs attention, First response, and Won opportunities. Qualified leads and active pipeline value are not in the schema.
-- Pipeline, Lead Sources, and Lead Tools are not routes. Mobile navigation maps Today, Leads, Tasks, and More onto the existing pages.
-- App dark mode is not stored as a preference, so it is deferred.
-- Production deployment was not part of this grant. The handoff requires a screenshot review before a named production candidate.
+- Overview figures stay New inquiries, Needs attention, First response, and Won opportunities. Those four are the dashboard. They are not the pipeline summary.
+- Pipeline is a route at `/app/pipeline` and `/demo/pipeline`. That page shows a Qualified count and Active pipeline value for Discovery, Proposal, and Negotiation. `sql/006_pipeline.sql` adds `qualification`, `stage`, `opportunity_value_minor`, and `stage_reason` on `lead`. Lead Sources and Lead Tools are not routes. Mobile navigation is Today, Leads, Tasks, and More. Pipeline, Reports, and Settings sit under More.
+- The earlier handoff sentence that qualified leads and pipeline value were absent, and that Pipeline was not a route, is superseded by the 2026-12-10 pipeline entry in `04-progress-and-decisions.md`.
+- App dark mode is not stored as a preference, so it is deferred. Stored appearance is the palette: Violet, Cobalt, Teal, or Indigo.
+- Production deployment was not part of this grant. On 2026-12-11 the founder later asked to deploy revision 5.15. That document is not a release candidate. A production install still needs its own approval, naming the file, destination, operator, and expiry.
 
 ## Grant
 - Approver: founder, this session, by “I approved Phase C.”
 - Workspace: `c:\_Projects\activleadhq`
-- Branch: none. The workspace is still not a git repository. No commit was requested.
+- Branch at that grant: none. Git was absent when Phase C was approved. As of the 2026-12-11 v5.15 adoption, this workspace is a Git repository on `main` tracking `origin/main` at `d55bc5e`. No commit was requested for the adoption.
 - Requirement IDs: FR-008, FR-013, FR-014, plus the Phase C privacy, terms, restore, and pilot-readiness records.
 - Environment: local only. Dev server `http://127.0.0.1:3000`. Database `127.0.0.1:54329`.
 - End condition: a signed-in business can opt into reviewed drafts, see a plan record that checkout cannot change by itself, and an operator-marked founder can read counts. Reached for the checks in the progress log.
@@ -39,4 +42,6 @@
 - The January 30 review includes how many pilot businesses paid and used the product. That count does not replace the security gates. CSV, webhooks, and connected email stay off the public offer until a later grant.
 
 ## Next
-Qualification and the sales pipeline are in the local app. The live site still needs a new source zip: unpack it at `/var/www/activleadhq`, run `npm ci`, `npm run build`, `scripts/server-migrate.mjs`, and restart pm2. That migration adds `sql/006_pipeline.sql`. Checkout still opens only when Stripe is configured and `BILLING_VERIFIED` is `verified`.
+The local app now has the attention badge, offline sync, offline contact notes, and the P2 surfaces for prospects, PWA checks, disconnected ad accounts, missed calls, a public form name, and typed enrichment. Nothing in that set sends a message or calls an outside provider. `sql/008_remaining.sql` is in the local migration list and has not been applied: Docker was not running. The server zip does not include this slice. Telephony, SMS, and outbound email automation stay closed.
+
+The local P1 build is in this workspace. `npm test` 43 passed and `npm run build` passed. The local file `release/activleadhq-source.zip` is 3,722,685 bytes. On 2026-12-12 the founder said that zip is at `/var/www/activleadhq/activleadhq-source.zip` and that it is implemented. A live check the same day showed the new signup copy, the private-pilot homepage, the tools and intake routes, and `private.webhook_secret` answering. This computer did not run the server commands and did not read the file size on the server. Signup stays on the pilot list until `node scripts/signup-mode.mjs open` is run with the admin database URL. Mail stays on screen until `MAIL_TRANSPORT_URL` is set and a send succeeds. Drafts stay on the template until `AI_PROVIDER_URL` and `AI_PROVIDER_KEY` are set. Monitoring owner is the founder. A production restore has not been run. SSH from this computer was rejected before.

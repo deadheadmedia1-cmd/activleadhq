@@ -111,7 +111,7 @@ export function LandingPage() {
                 <ul className="checks">
                   <li>Install it from a supported browser, or keep using the browser.</li>
                   <li>The phone opens the same follow-up queue.</li>
-                  <li>This release does not save work while you are offline.</li>
+                  <li>Offline Quick Add and contact notes stay on this device until you reconnect, and they are removed when you sign out.</li>
                 </ul>
                 <Link className="btn btn-primary" href="/signin">Sign in</Link>
               </div>

@@ -11,7 +11,11 @@ export function SettingsView() {
   const { state, ready, preview, setPreview, apply, mode, basePath, viewer } = useDemo();
   const openDrawer = useOpenDrawer();
   const router = useRouter();
+  const [label, setLabel] = useState("");
   useEffect(() => () => setPreview(null), [setPreview]);
+  useEffect(() => {
+    if (state) setLabel(state.publicLabel);
+  }, [state]);
   if (!ready || !state) return <p role="status">{mode === "remote" ? "Loading your workspace." : "Loading the local demo."}</p>;
   const selected = preview ?? state.palette;
   const owner = mode === "local" || viewer?.role === "Owner";
@@ -54,11 +58,27 @@ export function SettingsView() {
         <div className="row" style={{ marginTop: 12 }}>
           <button type="button" className="btn btn-primary" onClick={() => { void apply({ type: "set-palette", palette: selected }); setPreview(null); }}>Save appearance</button>
           <button type="button" className="btn" onClick={() => { void apply({ type: "set-palette", palette: "violet" }); setPreview(null); }}>Reset palette</button>
+          <button type="button" className="btn" aria-pressed={state.appearanceMode === "dark"} onClick={() => { void apply({ type: "set-appearance", mode: state.appearanceMode === "dark" ? "light" : "dark" }); }}>
+            {state.appearanceMode === "dark" ? "Use light mode" : "Use dark mode"}
+          </button>
+          <button type="button" className="btn" aria-pressed={state.offlineCapture} onClick={() => { void apply({ type: "set-offline", enabled: !state.offlineCapture }); }}>
+            {state.offlineCapture ? "Turn off offline Quick Add" : "Allow offline Quick Add"}
+          </button>
+          <button type="button" className="btn" aria-pressed={state.pushOptIn} onClick={() => { void apply({ type: "set-push", enabled: !state.pushOptIn }); }}>
+            {state.pushOptIn ? "Turn off push notices" : "Allow generic push notices"}
+          </button>
         </div>
       </section>
       <section className="panel">
         <h2>Install the app</h2>
-        <p className="muted">Use the browser install option on a supported phone or computer. The site still works in the browser if you skip install. This release does not save changes while you are offline. Reconnect before you record a contact.</p>
+        <p className="muted">Use the browser install option on a supported phone or computer. The site still works in the browser if you skip install. When offline capture is on, a new inquiry or a follow-up note stays on this device and is saved after you reconnect. The count of inquiries that need attention can appear on the installed app icon. Queued records are removed when you sign out. Account pages are not cached.</p>
+        <div className="field"><label htmlFor="public-label">Name on the public form</label>
+          <input id="public-label" value={label} onChange={(event) => setLabel(event.target.value)} />
+        </div>
+        <div className="row">
+          <button type="button" className="btn" onClick={() => { void apply({ type: "set-brand", whiteLabel: true, publicLabel: label }); }}>Show this name on the public form</button>
+          <button type="button" className="btn" aria-pressed={state.whiteLabel} onClick={() => { void apply({ type: "set-brand", whiteLabel: false, publicLabel: label }); }}>Use the standard form title</button>
+        </div>
       </section>
       {mode === "remote" ? <AccountControls owner={owner} founder={viewer?.founder === true} businessName={state.businessName} /> : (
         <section className="panel">

@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { appQuery } from "@/server/db";
 import { decoyHash, emailError, hashPassword, passwordError, verifyPassword } from "@/server/passwords";
 import { randomToken, sha256 } from "@/server/tokens";
+import { presentAuthLink } from "@/server/mail";
 import { otpauthUrl, randomSecret, totpMatches } from "@/server/totp";
 
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -50,7 +51,8 @@ export async function signupAccount(input: {
     ]);
     const token = created.rows[0]?.token;
     if (!token) return { ok: false, status: 500, message: "The business was not created." };
-    return { ok: true, verificationPath: `/verify?token=${token}` };
+    const delivery = await presentAuthLink("verify", `/verify?token=${token}`);
+    return { ok: true, verificationPath: delivery.mailed ? "" : delivery.path };
   } catch (error) {
     const databaseError = pgError(error);
     if (databaseError.code === "42501" && (databaseError.message ?? "").includes("pilot_closed")) {
@@ -160,7 +162,8 @@ export async function inviteTeammate(
   const created = await client.query<{ token: string }>("SELECT token FROM private.invite_member($1, $2)", [name, email]);
   const token = created.rows[0]?.token;
   if (!token) return { ok: false, status: 403, message: "Only an owner can invite someone." };
-  return { ok: true, joinPath: `/join?token=${token}` };
+  const delivery = await presentAuthLink("invite", `/join?token=${token}`);
+  return { ok: true, joinPath: delivery.mailed ? "" : delivery.path };
 }
 
 export function inviteFailure(error: unknown): Failure | null {

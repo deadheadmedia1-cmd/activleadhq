@@ -3,6 +3,7 @@ import { allowsEstimate } from "@/domain/draft";
 import type { DraftChannel, DraftLength, DraftPurpose, DraftTone } from "@/domain/draft";
 import { draftPacket, produceDraft } from "@/domain/draft-policy";
 import type { DraftCompleter } from "@/domain/draft-policy";
+import { aiConfigured, completeDraft } from "@/server/ai-provider";
 
 const CHANNELS = new Set<DraftChannel>(["text", "email"]);
 const PURPOSES = new Set<DraftPurpose>(["initial", "follow-up", "estimate", "final"]);
@@ -67,7 +68,7 @@ export async function createAccountDraft(
     length: input.length as DraftLength,
     instructions: typeof input.instructions === "string" ? input.instructions : "",
   });
-  const produced = await produceDraft(packet, completer);
+  const produced = await produceDraft(packet, completer ?? (aiConfigured() ? completeDraft : null));
   const outcome = produced.policy === "block" ? "fallback" : produced.source;
   await client.query("SELECT private.record_draft($1, $2)", [outcome, produced.policy]);
   const notice = produced.policy === "block"

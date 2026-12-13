@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     }
     return jsonResult(200, {
       ok: true,
-      message: "No email is sent. Open this invitation link to join the business.",
+      message: result.joinPath ? "Email is not connected, so the invitation link is shown here. It was not sent." : "The invitation email was sent. The link is not shown here.",
       joinPath: result.joinPath,
     });
   } catch (error) {

@@ -1,6 +1,8 @@
 import { createFixtures, memberName } from "@/domain/fixtures";
 import { isOutsideBusinessHours, parseHourMinute, zonedWallTimeToUtc } from "@/domain/time";
-import type { ApplyResult, ContactMethod, DemoState, Lead, Lifecycle, Qualification, Stage } from "@/domain/types";
+import { contactKey, discoveryEvent, quoteTotal, scoreInput } from "@/domain/expansion";
+import { adLeadDraft, enrichmentDraft, missedCallDraft, prospectDraft, prospectTransition } from "@/domain/remaining";
+import type { ApplyResult, ContactMethod, DemoState, Lead, Lifecycle, Qualification, ScoreEvidence, Stage } from "@/domain/types";
 import { PALETTES, QUALIFICATIONS, SOURCES, STAGES, isOpenStage, isSuccessOutcome, isTerminal, outcomesFor } from "@/domain/types";
 import type { PaletteId } from "@/domain/types";
 
@@ -59,7 +61,25 @@ export type DemoAction =
   | { type: "reschedule"; leadId: string; expectedVersion: number; input: ScheduleInput }
   | { type: "set-terminal"; leadId: string; expectedVersion: number; input: TerminalInput }
   | { type: "set-pipeline"; leadId: string; expectedVersion: number; input: PipelineInput }
-  | { type: "reopen"; leadId: string; expectedVersion: number; input: ScheduleInput };
+  | { type: "reopen"; leadId: string; expectedVersion: number; input: ScheduleInput }
+  | { type: "set-appearance"; mode: "light" | "dark" }
+  | { type: "save-campaign"; name: string; source: string; costMinor: number | null }
+  | { type: "record-consent"; contact: string; purpose: "inquiry" | "marketing"; granted: boolean }
+  | { type: "suppress-contact"; contact: string; reason: string }
+  | { type: "set-score"; leadId: string; expectedVersion: number; evidence: ScoreEvidence }
+  | { type: "save-estimate"; leadId: string; laborMinor: number; materialsMinor: number; note: string }
+  | { type: "record-scan"; url: string; status: "recorded" | "blocked"; note: string }
+  | { type: "record-discovery"; externalProjectId: string; eventType: string; summary: string; signed: boolean }
+  | { type: "set-offline"; enabled: boolean }
+  | { type: "set-push"; enabled: boolean }
+  | { type: "set-mailbox"; mailbox: string }
+  | { type: "save-prospect"; name: string; website: string; note: string }
+  | { type: "set-prospect"; id: string; status: "reviewed" | "rejected" }
+  | { type: "convert-prospect"; id: string; contact: string; service: string }
+  | { type: "save-enrichment"; leadId: string; company: string; city: string; website: string }
+  | { type: "set-brand"; whiteLabel: boolean; publicLabel: string }
+  | { type: "add-missed-call"; phone: string }
+  | { type: "add-ad-lead"; name: string; contact: string; platform: string };
 
 const fail = (state: DemoState, message: string, field?: string): ApplyResult => ({ ok: false, state, message, field });
 const ok = (state: DemoState, message: string): ApplyResult => ({ ok: true, state, message });
@@ -190,6 +210,47 @@ export function applyDemo(state: DemoState, action: DemoAction, meta: Meta): App
     case "set-palette":
       if (!PALETTES.includes(action.palette)) return fail(state, "Choose a saved palette.");
       return ok({ ...state, palette: action.palette }, "Appearance saved.");
+    case "set-appearance":
+      if (action.mode !== "light" && action.mode !== "dark") return fail(state, "Choose light or dark.");
+      return ok({ ...state, appearanceMode: action.mode }, "Appearance saved.");
+    case "set-offline":
+      return ok({ ...state, offlineCapture: action.enabled }, action.enabled ? "Offline Quick Add is on for this browser." : "Offline Quick Add is off.");
+    case "set-push":
+      return ok({ ...state, pushOptIn: action.enabled }, action.enabled ? "Push notices are on. They stay generic." : "Push notices are off.");
+    case "set-mailbox": {
+      const mailbox = action.mailbox.trim().toLowerCase();
+      if (mailbox && !/^[^\s@]+@[^\s@]+$/.test(mailbox)) return fail(state, "Enter the mailbox that may create inquiries.", "mailbox");
+      return ok({ ...state, intakeMailbox: mailbox }, mailbox ? "Intake mailbox saved." : "Intake mailbox cleared.");
+    }
+    case "set-brand": {
+      const label = action.publicLabel.trim();
+      if (action.whiteLabel && (label.length < 2 || label.length > 80)) return fail(state, "Enter the name customers should see.", "brand");
+      return ok({ ...state, whiteLabel: action.whiteLabel, publicLabel: label }, action.whiteLabel ? "Public form name saved." : "Public form uses the standard title.");
+    }
+    case "save-prospect":
+      return saveProspect(state, action, meta);
+    case "set-prospect":
+      return setProspect(state, action);
+    case "save-enrichment":
+      return saveEnrichment(state, action);
+    case "add-missed-call":
+      return addMissedCall(state, action, meta);
+    case "add-ad-lead":
+      return addAdLead(state, action, meta);
+    case "save-campaign":
+      return saveCampaign(state, action, meta);
+    case "record-consent":
+      return recordConsent(state, action, meta);
+    case "suppress-contact":
+      return suppressContact(state, action);
+    case "save-estimate":
+      return saveEstimate(state, action, meta);
+    case "record-scan":
+      return recordScan(state, action, meta);
+    case "record-discovery":
+      return recordDiscovery(state, action, meta);
+    case "set-score":
+      return setScore(state, action);
     case "set-rail":
       return ok({ ...state, railCompact: action.compact }, action.compact ? "Navigation collapsed." : "Navigation expanded.");
     case "dismiss-onboarding":
@@ -203,7 +264,8 @@ export function applyDemo(state: DemoState, action: DemoAction, meta: Meta): App
     case "reschedule":
     case "set-terminal":
     case "set-pipeline":
-    case "reopen": {
+    case "reopen":
+    case "convert-prospect": {
       const claimed = claimOperation(state, action, meta.operationId);
       if (claimed) return claimed;
       const result = applyMutation(state, action, meta);
@@ -224,6 +286,7 @@ function applyMutation(state: DemoState, action: DemoAction, meta: Meta): ApplyR
   if (action.type === "set-terminal") return setTerminal(state, action.leadId, action.expectedVersion, action.input, meta);
   if (action.type === "set-pipeline") return setPipeline(state, action.leadId, action.expectedVersion, action.input, meta);
   if (action.type === "reopen") return reopen(state, action.leadId, action.expectedVersion, action.input, meta);
+  if (action.type === "convert-prospect") return convertProspect(state, action, meta);
   return fail(state, "That action is not available.");
 }
 
@@ -265,6 +328,8 @@ function addLead(state: DemoState, input: LeadInput, meta: Meta): ApplyResult {
     wonAt: null,
     wonAmountMinor: null,
     qualification: "Unreviewed",
+    firstTouchSource: input.source,
+    score: { service: null, budget: null, need: null, authority: null, urgency: null, engagement: null },
     stage: null,
     opportunityValueMinor: null,
     stageReason: "",
@@ -557,6 +622,173 @@ function setPipeline(state: DemoState, leadId: string, expectedVersion: number, 
     ],
   };
   return ok(replaceLead(state, lead), stage ? `Saved in ${stage}.` : "Qualification saved.");
+}
+
+function saveProspect(state: DemoState, action: Extract<DemoAction, { type: "save-prospect" }>, meta: Meta): ApplyResult {
+  const draft = prospectDraft(action);
+  if (!draft.ok) return fail(state, draft.message, "name");
+  if (state.prospects.length >= 50) return fail(state, "This workspace holds 50 prospects.");
+  return ok({
+    ...state,
+    prospects: [...state.prospects, { id: meta.nextId(), name: draft.name, website: draft.website, note: draft.note, status: "pending" }],
+  }, "Prospect saved for review. It is not an inquiry.");
+}
+
+function setProspect(state: DemoState, action: Extract<DemoAction, { type: "set-prospect" }>): ApplyResult {
+  const current = state.prospects.find((item) => item.id === action.id);
+  if (!current) return fail(state, "That prospect is not in this workspace.");
+  const change = prospectTransition(current.status, action.status);
+  if (!change.ok) return fail(state, change.message);
+  return ok({
+    ...state,
+    prospects: state.prospects.map((item) => (item.id === current.id ? { ...item, status: action.status } : item)),
+  }, action.status === "reviewed" ? "Prospect marked reviewed." : "Prospect rejected. No inquiry was created.");
+}
+
+function convertProspect(state: DemoState, action: Extract<DemoAction, { type: "convert-prospect" }>, meta: Meta): ApplyResult {
+  const current = state.prospects.find((item) => item.id === action.id);
+  if (!current) return fail(state, "That prospect is not in this workspace.");
+  if (current.status !== "reviewed") return fail(state, "Review this prospect before it becomes an inquiry.");
+  const ownerId = state.members.find((member) => member.role === "Owner")?.id ?? "";
+  const added = addLead(state, {
+    name: current.name,
+    contact: action.contact,
+    service: action.service,
+    source: "Manual entry",
+    description: current.note || "Converted from a reviewed prospect.",
+    ownerId,
+    dueLocal: "2027-06-15T10:00",
+    overrideHours: true,
+  }, meta);
+  if (!added.ok) return added;
+  return ok({
+    ...added.state,
+    prospects: added.state.prospects.map((item) => (item.id === current.id ? { ...item, status: "approved" } : item)),
+  }, "Prospect converted to an inquiry.");
+}
+
+function saveEnrichment(state: DemoState, action: Extract<DemoAction, { type: "save-enrichment" }>): ApplyResult {
+  if (!state.leads.some((lead) => lead.id === action.leadId)) return fail(state, "That customer is not in this workspace.");
+  const draft = enrichmentDraft(action);
+  if (!draft.ok) return fail(state, draft.message);
+  const next = state.enrichments.filter((item) => item.leadId !== action.leadId);
+  return ok({
+    ...state,
+    enrichments: [...next, { leadId: action.leadId, company: draft.company, city: draft.city, website: draft.website }],
+  }, "Details saved. Nothing was looked up.");
+}
+
+function addMissedCall(state: DemoState, action: Extract<DemoAction, { type: "add-missed-call" }>, meta: Meta): ApplyResult {
+  const draft = missedCallDraft(action.phone);
+  if (!draft.ok) return fail(state, draft.message, "contact");
+  const ownerId = state.members.find((member) => member.role === "Owner")?.id ?? "";
+  const added = addLead(state, {
+    name: "Missed call",
+    contact: draft.contact,
+    service: "Call back",
+    source: "Phone",
+    description: "Missed call. No message was sent.",
+    ownerId,
+    dueLocal: "2027-06-15T10:00",
+    overrideHours: true,
+  }, meta);
+  if (!added.ok) return added;
+  return ok(added.state, "Missed call saved. No message was sent.");
+}
+
+function addAdLead(state: DemoState, action: Extract<DemoAction, { type: "add-ad-lead" }>, meta: Meta): ApplyResult {
+  const draft = adLeadDraft(action);
+  if (!draft.ok) return fail(state, draft.message, "name");
+  const ownerId = state.members.find((member) => member.role === "Owner")?.id ?? "";
+  const added = addLead(state, {
+    name: draft.name,
+    contact: draft.contact,
+    service: "Advertising inquiry",
+    source: "Advertising",
+    description: draft.description,
+    ownerId,
+    dueLocal: "2027-06-15T10:00",
+    overrideHours: true,
+  }, meta);
+  if (!added.ok) return added;
+  return ok(added.state, "Inquiry saved. The ad account was not contacted.");
+}
+
+function saveCampaign(state: DemoState, action: Extract<DemoAction, { type: "save-campaign" }>, meta: Meta): ApplyResult {
+  const name = action.name.trim();
+  if (name.length < 2 || name.length > 80) return fail(state, "Enter a campaign name.", "name");
+  if (!(SOURCES as readonly string[]).includes(action.source)) return fail(state, "Choose a source.", "source");
+  if (action.costMinor !== null && (!Number.isInteger(action.costMinor) || action.costMinor < 0)) {
+    return fail(state, "Enter a cost of zero or more, or leave it blank.", "cost");
+  }
+  if (state.campaigns.length >= 50) return fail(state, "This workspace holds 50 campaigns.");
+  return ok({
+    ...state,
+    campaigns: [...state.campaigns, { id: meta.nextId(), name, source: action.source, costMinor: action.costMinor }],
+  }, "Campaign saved. First-touch source on existing inquiries stays as it was.");
+}
+
+function recordConsent(state: DemoState, action: Extract<DemoAction, { type: "record-consent" }>, meta: Meta): ApplyResult {
+  const key = contactKey(action.contact);
+  if (key.length < 3) return fail(state, "Enter the contact.", "contact");
+  return ok({
+    ...state,
+    consents: [...state.consents, { id: meta.nextId(), contactKey: key, purpose: action.purpose, granted: action.granted, at: meta.now.toISOString() }],
+  }, "Consent recorded.");
+}
+
+function suppressContact(state: DemoState, action: Extract<DemoAction, { type: "suppress-contact" }>): ApplyResult {
+  const key = contactKey(action.contact);
+  if (key.length < 3) return fail(state, "Enter the contact to suppress.", "contact");
+  const reason = action.reason.trim();
+  if (reason.length < 2 || reason.length > 200) return fail(state, "Enter why this contact is suppressed.", "reason");
+  const rest = state.suppressions.filter((row) => row.contactKey !== key);
+  return ok({ ...state, suppressions: [...rest, { contactKey: key, reason }] }, "Contact suppressed. Later sends stay blocked.");
+}
+
+function setScore(state: DemoState, action: Extract<DemoAction, { type: "set-score" }>): ApplyResult {
+  const guard = versionGuard(state, action.leadId, action.expectedVersion);
+  if (!("id" in guard)) return guard;
+  const problem = scoreInput(action.evidence);
+  if (problem) return fail(state, problem, "score");
+  const lead: Lead = { ...guard, score: action.evidence, version: guard.version + 1 };
+  return ok(replaceLead(state, lead), "Score saved. Qualification was not changed.");
+}
+
+function saveEstimate(state: DemoState, action: Extract<DemoAction, { type: "save-estimate" }>, meta: Meta): ApplyResult {
+  const lead = state.leads.find((item) => item.id === action.leadId);
+  if (!lead) return fail(state, "That customer is not in this workspace.");
+  const total = quoteTotal(action.laborMinor, action.materialsMinor);
+  if (!total.ok) return fail(state, total.message, "amount");
+  const note = action.note.trim();
+  if (note.length > 280) return fail(state, "Use 280 characters or fewer.", "note");
+  return ok({
+    ...state,
+    estimates: [...state.estimates, { id: meta.nextId(), leadId: lead.id, laborMinor: action.laborMinor, materialsMinor: action.materialsMinor, note }],
+  }, "Estimate saved on the worksheet. The inquiry amount was not changed.");
+}
+
+function recordScan(state: DemoState, action: Extract<DemoAction, { type: "record-scan" }>, meta: Meta): ApplyResult {
+  if (action.url.length > 300 || action.note.length > 280) return fail(state, "That scan note is too long.");
+  return ok({
+    ...state,
+    scans: [...state.scans, { id: meta.nextId(), url: action.url, at: meta.now.toISOString(), status: action.status, note: action.note }],
+  }, action.status === "blocked" ? "Scan blocked." : "Scan recorded.");
+}
+
+function recordDiscovery(state: DemoState, action: Extract<DemoAction, { type: "record-discovery" }>, meta: Meta): ApplyResult {
+  const checked = discoveryEvent(action);
+  if (!checked.ok) return fail(state, checked.message);
+  return ok({
+    ...state,
+    discoveries: [...state.discoveries, {
+      id: meta.nextId(),
+      externalProjectId: action.externalProjectId.trim(),
+      eventType: checked.eventType,
+      summary: action.summary.trim(),
+      at: meta.now.toISOString(),
+    }],
+  }, "Discovery summary saved.");
 }
 
 export function freshFixtures(now: Date): DemoState {

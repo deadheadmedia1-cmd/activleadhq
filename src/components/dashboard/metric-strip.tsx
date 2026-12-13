@@ -1,8 +1,9 @@
 "use client";
 
-import { Clock3, Mail, Timer, Trophy } from "lucide-react";
+import { Clock3, Mail, Timer, Trophy, BadgeCheck, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { formatMoney } from "@/domain/metrics";
 import type { DashboardMetrics } from "@/domain/metrics";
 import { useDemo } from "@/state/demo-store";
 
@@ -47,6 +48,24 @@ export function MetricStrip({ metrics, search }: { metrics: DashboardMetrics; se
         icon={<Trophy size={18} aria-hidden="true" />}
         definition="People first marked won during this period. A missing recorded job value stays blank on Reports. Zero means none were won in the period."
         testId="metric-won"
+      />
+      <Metric
+        title="Qualified"
+        href={`${basePath}/pipeline${keep}`}
+        value={String(metrics.qualified)}
+        detail="As of now"
+        icon={<BadgeCheck size={18} aria-hidden="true" />}
+        definition="Inquiries marked Qualified. This does not change when you pick a date range. Zero means none are qualified."
+        testId="metric-qualified"
+      />
+      <Metric
+        title="Active pipeline value"
+        href={`${basePath}/pipeline${keep}`}
+        value={formatMoney(metrics.activePipelineValueMinor)}
+        detail={metrics.openWithoutValue > 0 ? `${metrics.openWithoutValue} open without an amount` : "Discovery, Proposal, Negotiation"}
+        icon={<Wallet size={18} aria-hidden="true" />}
+        definition="Sum of saved amounts in Discovery, Proposal, and Negotiation. An inquiry with no amount is left out and counted in the detail. Zero means the known amounts add to nothing."
+        testId="metric-pipeline"
       />
     </section>
   );

@@ -1,7 +1,7 @@
 import { memberName } from "@/domain/fixtures";
 import { businessMinutes, periodFor } from "@/domain/time";
 import type { DateScope, DemoState, Lead } from "@/domain/types";
-import { isTerminal } from "@/domain/types";
+import { isOpenStage, isTerminal } from "@/domain/types";
 import { isAttention, isOverdue } from "@/domain/queue";
 
 export type DashboardMetrics = {
@@ -13,6 +13,9 @@ export type DashboardMetrics = {
   attempts: number;
   unresolved: number;
   won: number;
+  qualified: number;
+  activePipelineValueMinor: number;
+  openWithoutValue: number;
   periodLabel: string;
   asOf: string;
 };
@@ -85,6 +88,12 @@ export function buildReport(state: DemoState, scope: DateScope, now: Date): Repo
     attempts: attemptSamples.length,
     unresolved: cohort.filter((lead) => !lead.firstSuccessAt).length,
     won: wonLeads.length,
+    qualified: state.leads.filter((lead) => lead.qualification === "Qualified").length,
+    activePipelineValueMinor: state.leads.reduce((sum, lead) => {
+      if (!isOpenStage(lead.stage) || lead.opportunityValueMinor === null) return sum;
+      return sum + lead.opportunityValueMinor;
+    }, 0),
+    openWithoutValue: state.leads.filter((lead) => isOpenStage(lead.stage) && lead.opportunityValueMinor === null).length,
     lost: cohort.filter((lead) => lead.lifecycle === "Lost").length,
     closed: cohort.filter((lead) => lead.lifecycle === "Closed").length,
     openNow: state.leads.filter((lead) => !isTerminal(lead.lifecycle)).length,

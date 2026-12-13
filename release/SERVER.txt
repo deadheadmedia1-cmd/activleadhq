@@ -35,6 +35,11 @@ set -a
 set +a
 sudo --preserve-env=DATABASE_ADMIN_URL,APP_DB_PASSWORD -u postgres node scripts/server-migrate.mjs
 
+Signup stays on the pilot list until an admin runs: node scripts/signup-mode.mjs open
+Mail stays on screen until MAIL_TRANSPORT_URL is an https endpoint and a send succeeds.
+Drafts stay on the reviewed template until AI_PROVIDER_URL and AI_PROVIDER_KEY are set.
+Monitoring owner is the founder. This file does not deploy by itself.
+
 pm2 delete activleadhq
 pm2 start npm --name activleadhq -- start
 pm2 save

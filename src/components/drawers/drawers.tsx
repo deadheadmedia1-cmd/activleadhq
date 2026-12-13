@@ -9,6 +9,8 @@ import { formatWhen, isOutsideBusinessHours, nextWorkingSlot, parseHourMinute, t
 import type { ContactMethod, Lead, Qualification, Stage } from "@/domain/types";
 import { METHODS, QUALIFICATIONS, SOURCES, STAGES, outcomesFor } from "@/domain/types";
 import { inquiryEmbedMarkup } from "@/domain/embed";
+import { OFFLINE_CONTACT_KEY } from "@/domain/remaining";
+import { FormCode } from "@/components/tools/form-qr";
 import { PALETTE_TOKENS } from "@/domain/palette";
 import { useDemo } from "@/state/demo-store";
 
@@ -172,7 +174,20 @@ function LeadFormDrawer({ mode, lead, onClose }: { mode: "add" | "edit"; lead?: 
   const mark = () => setDirty(true);
 
   async function save() {
+    if (!state) return;
     const input: LeadInput = { name, contact, service, source, description, ownerId, dueLocal, overrideHours };
+    if (mode === "add" && state.offlineCapture && typeof navigator !== "undefined" && !navigator.onLine) {
+      const raw = window.localStorage.getItem("activlead-offline-queue");
+      const items = raw ? JSON.parse(raw) as unknown[] : [];
+      items.push({
+        idempotencyKey: crypto.randomUUID(),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        name, contact, service, source,
+      });
+      window.localStorage.setItem("activlead-offline-queue", JSON.stringify(items));
+      onClose();
+      return;
+    }
     const result = mode === "add" || !lead
       ? await apply({ type: "add-lead", input })
       : await apply({ type: "edit-lead", leadId: lead.id, expectedVersion: lead.version, input });
@@ -214,7 +229,7 @@ function LeadFormDrawer({ mode, lead, onClose }: { mode: "add" | "edit"; lead?: 
 }
 
 function ContactDrawer({ lead, onClose }: { lead: Lead; onClose: () => void }) {
-  const { state, apply } = useDemo();
+  const { state, apply, notify } = useDemo();
   const [method, setMethod] = useState<ContactMethod>("Phone");
   const [outcome, setOutcome] = useState("");
   const [notes, setNotes] = useState("");
@@ -231,6 +246,34 @@ function ContactDrawer({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const outside = isOutside(state.timezone, state.hoursStart, state.hoursEnd, dueLocal);
 
   async function save() {
+    if (!state) return;
+    if (state.offlineCapture && typeof navigator !== "undefined" && !navigator.onLine) {
+      if (next !== "schedule") {
+        setError("Marking won, lost, or closed needs a connection.");
+        return;
+      }
+      if (!outcome) {
+        setError("Choose what happened.");
+        return;
+      }
+      const raw = window.localStorage.getItem(OFFLINE_CONTACT_KEY);
+      const items = raw ? JSON.parse(raw) as unknown[] : [];
+      items.push({
+        idempotencyKey: crypto.randomUUID(),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        leadId: lead.id,
+        expectedVersion: version,
+        method,
+        outcome,
+        notes,
+        dueLocal,
+        overrideHours,
+      });
+      window.localStorage.setItem(OFFLINE_CONTACT_KEY, JSON.stringify(items));
+      notify("Contact saved on this device. It will sync when you reconnect.");
+      onClose();
+      return;
+    }
     const result = await apply({
       type: "record-contact",
       leadId: lead.id,
@@ -646,7 +689,7 @@ function FormDrawer({ onClose }: { onClose: () => void }) {
       {mode === "remote" ? (
         <>
           <p>Saving marks this form as ready. It accepts an inquiry into this business and does not send email or text.</p>
-          {configured && address ? <p>Form address: <a href={address}>{address}</a></p> : <p className="muted">Save the form as configured to show its address.</p>}
+          {configured && address ? <FormCode path={address} /> : <p className="muted">Save the form as configured to show its address.</p>}
           {configured && snippet ? (
             <div className="field">
               <label htmlFor="form-embed">Embed code</label>

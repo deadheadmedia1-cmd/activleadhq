@@ -1,6 +1,8 @@
 # Architecture notes — 2026-12-09
 **Status:** Phase A demo, Phase B local database, and Phase C plan, draft, and founder records are in this workspace.
 
+**Governing framework:** `doc/Master-AI-Architect-Product-Operating-System-v5.15.md`, adopted 2026-12-11. Product grants stay in `03-active-context.md`. Adoption does not change this stack.
+
 ## Topology
 - Next.js App Router, strict TypeScript, Tailwind, Zod-free action parsing for workspace mutations, and pure domain functions shared by the demo and the account.
 - `/demo` keeps the fictional browser store `activlead-hq-phase-a-v1`.

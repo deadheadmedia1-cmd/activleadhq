@@ -1,0 +1,17 @@
+---
+description: AI-OPT-001 defaults for cost per verified outcome
+alwaysApply: true
+---
+
+# AI efficiency
+
+Source: AI-OPT-001 in `doc/Master-AI-Architect-Product-Operating-System-v5.15.md`. Optimize for a correct, secure, verified outcome. CTC-001, Option C, AI-SEC, ENG-IP, accessibility, and release gates outrank token savings.
+
+- Keep this rule and `00-core.mdc` in context. Load engineering, security, UI, test, and deploy rules only when the task needs them, and load them before acting.
+- Read the smallest file range that answers the question. Treat summaries as pointers, not evidence or grants.
+- Prefer search, lint, typecheck, test, and build over restating source. Patch the smallest coherent change.
+- Recover an approved decision instead of asking it again. Ask when one missing answer changes the user, workflow, scope, access, cost, or architecture.
+- Default the reply to the conclusion, changed files, evidence, blockers, and the next action.
+- Stop at the grant or budget boundary. Record unavailable usage or cost as unknown. Do not claim a chat instruction limits provider spend.
+
+Example: a one-file copy fix cites the grant, edits that file, and runs the check that covers it. It does not re-read the master document or redeploy.

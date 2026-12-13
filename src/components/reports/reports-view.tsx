@@ -1,5 +1,6 @@
 "use client";
 
+import { roiFor } from "@/domain/expansion";
 import { formatMoney, buildReport } from "@/domain/metrics";
 import { formatClock } from "@/domain/time";
 import { useDemo } from "@/state/demo-store";
@@ -39,6 +40,13 @@ export function ReportsView() {
         <h2>Right now</h2>
         <p>Open inquiries: <strong>{report.openNow}</strong> · Overdue: <strong>{report.overdue}</strong> · Needs attention: <strong>{report.needsAttention}</strong></p>
         <p className="muted">These counts ignore the date range. As of {formatClock(report.asOf, state.timezone)}.</p>
+      </section>
+      <section className="panel">
+        <h2>ROI</h2>
+        <p className="muted">Won amounts against campaign cost. A blank cost is missing. A saved zero stays zero.</p>
+        {roiFor(state, 0, now.getTime() + 1).length === 0 ? <p>No won amount or campaign cost is in this workspace yet.</p> : roiFor(state, 0, now.getTime() + 1).map((row) => (
+          <p key={row.source}>{row.source}: won {formatMoney(row.wonMinor)} · cost {row.missingCost || row.costMinor === null ? "missing" : formatMoney(row.costMinor)}</p>
+        ))}
       </section>
       <section className="panel">
         <h2>Lead sources · inquiries created in this period</h2>

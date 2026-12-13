@@ -54,6 +54,8 @@ export type Lead = {
   stage: Stage | null;
   opportunityValueMinor: number | null;
   stageReason: string;
+  firstTouchSource: string;
+  score: ScoreEvidence;
   version: number;
   createdByUser: boolean;
   hoursStartAtReceipt: string;
@@ -78,10 +80,24 @@ export type DemoState = {
   hoursSaved: boolean;
   formConfigured: boolean;
   palette: PaletteId;
+  appearanceMode: AppearanceMode;
   railCompact: boolean;
   onboardingDismissed: boolean;
   leads: Lead[];
   members: Member[];
+  campaigns: Campaign[];
+  consents: ConsentRecord[];
+  suppressions: Suppression[];
+  estimates: SavedEstimate[];
+  scans: ScanRecord[];
+  discoveries: DiscoveryRecord[];
+  prospects: Prospect[];
+  enrichments: Enrichment[];
+  offlineCapture: boolean;
+  pushOptIn: boolean;
+  whiteLabel: boolean;
+  publicLabel: string;
+  intakeMailbox: string;
   operationDigests: Record<string, string>;
   publicFormId: string | null;
 };
@@ -128,7 +144,125 @@ export function formatDollars(minor: number): string {
   return `${negative ? "-" : ""}$${Math.floor(absolute / 100)}.${String(absolute % 100).padStart(2, "0")}`;
 }
 
-export const SOURCES = ["Website form", "Manual entry", "Phone", "Referral"] as const;
+export const SOURCES = ["Website form", "Manual entry", "Phone", "Referral", "Email", "Webhook", "CSV import", "Advertising"] as const;
+
+export type AppearanceMode = "light" | "dark";
+
+export type ScoreEvidence = {
+  service: number | null;
+  budget: number | null;
+  need: number | null;
+  authority: number | null;
+  urgency: number | null;
+  engagement: number | null;
+};
+
+export const EMPTY_SCORE: ScoreEvidence = {
+  service: null,
+  budget: null,
+  need: null,
+  authority: null,
+  urgency: null,
+  engagement: null,
+};
+
+export type Campaign = {
+  id: string;
+  name: string;
+  source: string;
+  costMinor: number | null;
+};
+
+export type ConsentRecord = {
+  id: string;
+  contactKey: string;
+  purpose: "inquiry" | "marketing";
+  granted: boolean;
+  at: string;
+};
+
+export type Suppression = {
+  contactKey: string;
+  reason: string;
+};
+
+export type SavedEstimate = {
+  id: string;
+  leadId: string;
+  laborMinor: number;
+  materialsMinor: number;
+  note: string;
+};
+
+export type ScanRecord = {
+  id: string;
+  url: string;
+  at: string;
+  status: "recorded" | "blocked";
+  note: string;
+};
+
+export type DiscoveryKind = "requested" | "submitted" | "updated" | "scope_signed";
+
+export type DiscoveryRecord = {
+  id: string;
+  externalProjectId: string;
+  eventType: DiscoveryKind;
+  summary: string;
+  at: string;
+};
+
+export type ProspectStatus = "pending" | "reviewed" | "approved" | "rejected";
+
+export type Prospect = {
+  id: string;
+  name: string;
+  website: string;
+  note: string;
+  status: ProspectStatus;
+};
+
+export type Enrichment = {
+  leadId: string;
+  company: string;
+  city: string;
+  website: string;
+};
+
+export function emptyWorkspaceLists(): Pick<
+  DemoState,
+  | "appearanceMode"
+  | "campaigns"
+  | "consents"
+  | "suppressions"
+  | "estimates"
+  | "scans"
+  | "discoveries"
+  | "prospects"
+  | "enrichments"
+  | "offlineCapture"
+  | "pushOptIn"
+  | "whiteLabel"
+  | "publicLabel"
+  | "intakeMailbox"
+> {
+  return {
+    appearanceMode: "light",
+    campaigns: [],
+    consents: [],
+    suppressions: [],
+    estimates: [],
+    scans: [],
+    discoveries: [],
+    prospects: [],
+    enrichments: [],
+    offlineCapture: false,
+    pushOptIn: false,
+    whiteLabel: false,
+    publicLabel: "",
+    intakeMailbox: "",
+  };
+}
 
 export const TIMEZONE = "America/New_York" as const;
 export const STORAGE_KEY = "activlead-hq-phase-a-v1";

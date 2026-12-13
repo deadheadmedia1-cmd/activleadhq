@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { freshFixtures, applyDemo } from "@/domain/reduce";
 import type { DemoAction } from "@/domain/reduce";
-import { DEFAULT_PALETTE, type ApplyResult, type DemoState, type PaletteId } from "@/domain/types";
+import { DEFAULT_PALETTE, emptyWorkspaceLists, type ApplyResult, type DemoState, type PaletteId } from "@/domain/types";
 import { STORAGE_KEY, TIMEZONE } from "@/domain/types";
 import { parseStoredState } from "@/domain/storage";
 
@@ -38,6 +38,7 @@ function blankState(): DemoState {
     hoursSaved: false,
     formConfigured: false,
     palette: DEFAULT_PALETTE,
+    ...emptyWorkspaceLists(),
     railCompact: false,
     onboardingDismissed: false,
     leads: [],
@@ -112,9 +113,11 @@ export function DemoProvider({ mode = "local", children }: { mode?: "local" | "r
   }, [mode, ready, state, storageWarned, showToast]);
 
   const palette = preview ?? state?.palette ?? DEFAULT_PALETTE;
+  const appearance = state?.appearanceMode ?? "light";
   useEffect(() => {
     document.documentElement.dataset.palette = palette;
-  }, [palette]);
+    document.documentElement.dataset.appearance = appearance;
+  }, [palette, appearance]);
 
   const apply = useCallback(async (action: DemoAction): Promise<ApplyResult> => {
     const fallback = state ?? (mode === "local" ? freshFixtures(new Date()) : blankState());

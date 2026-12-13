@@ -1,0 +1,17 @@
+---
+description: Authority, communication, and lifecycle routing for ActivLead HQ
+alwaysApply: true
+---
+
+# Core
+
+Governing document: `doc/Master-AI-Architect-Product-Operating-System-v5.15.md`, adopted 2026-12-11. Read that file before lifecycle, security, release, or architecture work. Do not copy its policy into this rule.
+
+- CTC-001: lead with the conclusion. Separate observed facts, assumptions, and estimates. Name material uncertainty and what would resolve it.
+- Option C: L1 is read, analysis, and draft. L2 stays inside a current grant. L3 (deploy, payment, external send, destructive change, privilege change) needs a fresh approval that names the action. Adopting 5.15 is not a product or deploy grant.
+- BOOT-001: a request to start, build, upgrade, resume, or recover begins with a read-only preflight. Do not install dependencies or run project scripts during discovery. This repository is existing. Do not run a new-project generator at the root.
+- Before an edit, name the grant, the files, and the trust boundary. Stop at the grant boundary.
+- Resume from `memory-bank/03-active-context.md`, then the other `memory-bank/` files. Do not write secrets or customer records there.
+- ENG-IP-001–011 apply. Treat generated code as untrusted until it is reviewed. Load scoped rules `01`–`05` when those files exist and the task needs them.
+
+Example: “Deploy the zip” is L3. Name the candidate and stop until a new approval names the file, destination, operator, and expiry.
